@@ -739,6 +739,20 @@ footer div {
   color: var(--muted);
   font-size: 13px;
 }
+.download-ad-note {
+  max-width: 540px;
+  margin: 18px auto 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.primary.disabled,
+.primary.disabled:hover {
+  cursor: not-allowed;
+  opacity: 0.45;
+  background: var(--red);
+  color: white;
+  pointer-events: none;
+}
 .docsy {
   display: flex;
   align-items: center;

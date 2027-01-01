@@ -82,7 +82,8 @@ export default function Workspace({ id }: { id: string }) {
     [remaining, setRemaining] = useState(lifetime / 1000),
     [notice, setNotice] = useState(""),
     [mode, M] = useState(id === "sign-pdf" ? "Signature" : "Text"),
-    [page, A] = useState(1);
+    [page, A] = useState(1),
+    [adUnlocked, setAdUnlocked] = useState(false);
   const hi = useHindi();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -229,6 +230,7 @@ export default function Workspace({ id }: { id: string }) {
       o.height = "531";
     }
     const token = ++job.current;
+    setAdUnlocked(false);
     B(true);
     P(0);
     try {
@@ -281,11 +283,27 @@ export default function Workspace({ id }: { id: string }) {
         <p>{(res.size / 1000).toFixed(1)} KB</p>
         {res.note && <pre>{res.note}</pre>}
         {res.image && <img className="preview" src={res.url} alt="Output" />}
-        {id === "jpg-to-pdf" && <DownloadAd active />}
+        {id === "jpg-to-pdf" && (
+          <>
+            <p className="download-ad-note">
+              Click the advertisement once to enable Download. Until then,
+              Download stays disabled.
+            </p>
+            <DownloadAd
+              active
+              onAdClick={() => setAdUnlocked(true)}
+            />
+          </>
+        )}
         <a
-          className="primary"
+          className={"primary" + (!adUnlocked && id === "jpg-to-pdf" ? " disabled" : "")}
           href={res.url}
           download={"HelloPDF-" + id + "." + res.ext}
+          aria-disabled={!adUnlocked && id === "jpg-to-pdf"}
+          tabIndex={!adUnlocked && id === "jpg-to-pdf" ? -1 : undefined}
+          onClick={(e) => {
+            if (!adUnlocked && id === "jpg-to-pdf") e.preventDefault();
+          }}
         >
           <Download size={18} /> {hi ? "डाउनलोड करें" : "Download"}{" "}
           {res.ext.toUpperCase()}

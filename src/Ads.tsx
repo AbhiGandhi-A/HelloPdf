@@ -20,11 +20,19 @@ function load() {
   return request!;
 }
 const downloadKey = "2907b7b4abdab55a5db9a3f63d287e2b";
-export function DownloadAd({ active }: { active: boolean }) {
+export function DownloadAd({
+  active,
+  onAdClick,
+}: {
+  active: boolean;
+  onAdClick: () => void;
+}) {
   const mount = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!active || !mount.current) return;
+    const unlock = () => onAdClick();
+    window.addEventListener("blur", unlock);
     const p = preferences();
     if (
       !p.advertising ||
@@ -60,9 +68,10 @@ export function DownloadAd({ active }: { active: boolean }) {
     }, 0);
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("blur", unlock);
       if (slot.isConnected) slot.replaceChildren();
     };
-  }, [active]);
+  }, [active, onAdClick]);
   return (
     <div className="download-provider-ad">
       <small>Advertisement</small>
