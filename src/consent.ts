@@ -79,7 +79,7 @@ export function setupConsent() {
   )
     open();
   window.addEventListener("storage", (e) => {
-    if (e.key === "hellopdf-consent")
+    if (e.key === "hellopdf-consent" || e.key === null)
       window.dispatchEvent(new Event("preferences"));
   });
   window.addEventListener("preferences", configureBeacon);

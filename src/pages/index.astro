@@ -11,6 +11,25 @@ import { guides } from "../info";
   desc="Merge, split, compress, convert and edit documents privately in your browser with HelloPDF."
 >
   <Home client:load />
+  {import.meta.env.PUBLIC_ADSTERRA !== "false" && (
+    <aside id="native-placement" aria-label="Advertisement" hidden>
+      <small>Advertisement</small>
+    </aside>
+  )}
+  <style>
+    #native-placement { max-width: 1100px; margin: 2rem auto; padding: 0 16px; text-align: center; }
+    #native-placement :global(iframe) { display:block; width:100%; border:0; margin-top:8px; }
+    .reading { position: relative; }
+    #side-banner, #bottom-banner { text-align:center; }
+    #side-banner { position:absolute; top:0; left:calc(50% + 424px); width:160px; }
+    #bottom-banner { margin: 32px auto; }
+    #side-banner :global(iframe), #bottom-banner :global(iframe) { display:block; border:0; margin:8px auto 0; }
+  </style>
+  <script>
+    import { setupBanners } from "../banners";
+    setupBanners();
+  </script>
+  <div class="reading">
   <section class="copy">
     <h2>Why choose HelloPDF?</h2>
     <p>
@@ -40,6 +59,13 @@ import { guides } from "../info";
       before submitting.
     </details>
   </section>
+  {import.meta.env.PUBLIC_ADSTERRA !== "false" && (
+    <aside id="side-banner" aria-label="Advertisement" hidden><small>Advertisement</small></aside>
+  )}
+  </div>
+  {import.meta.env.PUBLIC_ADSTERRA !== "false" && (
+    <aside id="bottom-banner" aria-label="Advertisement" hidden><small>Advertisement</small></aside>
+  )}
   {import.meta.env.PUBLIC_SPONSORS === "true" && (
     <FooterAd slot="home-footer" client:idle />
   )}

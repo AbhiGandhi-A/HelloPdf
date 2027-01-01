@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Advertisement</title>
+    <style>
+      body {
+        margin: 0;
+        font: 16px system-ui;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="container-a8898932e956035d7109aa901898ee08"></div>
+    <script>
+      if (window.parent !== window && window.origin === "null") {
+        const keys = {
+          "728x90": "61b3fa872911145300b0ee3d8f11e9a1",
+          "160x600": "a7bf88a9136a0b661afd4a7de4947094",
+          "468x60": "fa66bcbebaa23294f9d916fccc56ca3e",
+          "300x250": "2907b7b4abdab55a5db9a3f63d287e2b",
+          "160x300": "8d2eb58e6ac25de7e5ad5db284313a36",
+          "320x50": "ed38d9a83be2a9d793ef3c49cae509bd",
+        };
+        const size = new URLSearchParams(location.search).get("size");
+        if (size && Object.hasOwn(keys, size)) {
+          const key = keys[size];
+          const [width, height] = size.split("x").map(Number);
+          window.atOptions = {
+            key,
+            format: "iframe",
+            width,
+            height,
+            params: {},
+          };
+          // Keep the provider script parser-inserted inside this isolated document.
+          document.write(
+            '<script data-cfasync="false" src="https://bauval.org/22/' +
+              key +
+              '"><\/script>',
+          );
+        } else if (!size) {
+          const script = document.createElement("script");
+          script.async = true;
+          script.setAttribute("fetchpriority", "high");
+          script.setAttribute("data-cfasync", "false");
+          script.src = "https://bauval.org/21/a8898932e956035d7109aa901898ee08";
+          document.body.append(script);
+          new ResizeObserver(() => {
+            parent.postMessage(
+              { nativeHeight: document.body.scrollHeight },
+              "*",
+            );
+          }).observe(document.body);
+        }
+      }
+    </script>
+  </body>
+</html>

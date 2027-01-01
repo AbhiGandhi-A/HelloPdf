@@ -18,6 +18,7 @@ jobs:
       SITE_URL: ${{ vars.SITE_URL }}
       PUBLIC_CONTACT: ${{ vars.PUBLIC_CONTACT }}
       PUBLIC_CF_BEACON: ${{ vars.PUBLIC_CF_BEACON }}
+      PUBLIC_ADSTERRA: ${{ vars.PUBLIC_ADSTERRA }}
       PUBLIC_SPONSORS: ${{ vars.PUBLIC_SPONSORS }}
       PUBLIC_METRICS: ${{ vars.PUBLIC_METRICS }}
       PUBLIC_ACCOUNTS: ${{ vars.PUBLIC_ACCOUNTS }}

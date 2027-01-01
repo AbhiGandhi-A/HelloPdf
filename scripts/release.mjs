@@ -2,8 +2,9 @@ import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 const read = (path) => readFileSync(path, "utf8");
 const inline = new Set();
-const pages = readdirSync("dist", { recursive: true }).filter((f) =>
-  f.endsWith(".html"),
+const pages = readdirSync("dist", { recursive: true }).filter(
+  (f) =>
+    f.endsWith(".html") && f.replaceAll("\\", "/") !== "native-ad/index.html",
 );
 const titles = new Set();
 for (const page of pages) {

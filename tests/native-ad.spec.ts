@@ -1,0 +1,75 @@
+﻿import { test, expect } from "@playwright/test";
+test("native banner requires consent and stays off document pages", async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.route("https://bauval.org/**", (route) => {
+    if (route.request().url().includes("/22/"))
+      return route.fulfill({ contentType: "text/javascript", body: "" });
+    calls++;
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: 'document.getElementById("container-a8898932e956035d7109aa901898ee08").textContent="Mock banner"',
+    });
+  });
+  await page.goto("/");
+  const ad = page.locator("#native-placement iframe");
+  await expect(ad).toHaveCount(0);
+  await page.locator("#cookies").click();
+  await page.locator("#advertising").check();
+  await page.locator('[data-choice="save"]').click();
+  await expect(ad).toHaveCount(0);
+  expect(calls).toBe(0);
+  await page.locator("#cookies").click();
+  await page.locator('[data-choice="all"]').click();
+  await ad.scrollIntoViewIfNeeded();
+  await expect(ad.contentFrame().getByText("Mock banner")).toBeVisible();
+  expect(calls).toBe(1);
+  await page.goto("/merge-pdf/");
+  await expect(page.locator('iframe[src="/native-ad/"]')).toHaveCount(0);
+  expect(calls).toBe(1);
+  await page.goto("/");
+  await ad.scrollIntoViewIfNeeded();
+  await expect(ad.contentFrame().getByText("Mock banner")).toBeVisible();
+  await page.locator("#cookies").click();
+  await page.locator('[data-choice="reject"]').click();
+  await expect(ad).toHaveCount(0);
+});
+
+test("responsive banners use isolated options and unload on withdrawal", async ({
+  page,
+}) => {
+  await page.route("https://bauval.org/**", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `
+ const opts=window.atOptions;
+ if(opts && opts.format==="iframe" && document.currentScript.src.endsWith("/22/"+opts.key)){
+ document.body.textContent=opts.width+"x"+opts.height;
+ }`,
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator('iframe[src^="/native-ad/"]')).toHaveCount(0);
+  await page.locator("#cookies").click();
+  await page.locator('[data-choice="all"]').click();
+  for (const [width, height, slot, size] of [
+    [1366, 850, "side", "160x600"],
+    [1366, 700, "side", "160x300"],
+    [1024, 720, "bottom", "728x90"],
+    [640, 700, "bottom", "468x60"],
+    [375, 800, "bottom", "320x50"],
+    [310, 650, "bottom", "300x250"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const ad = page.locator("#" + slot + "-banner iframe");
+    await expect(ad).toHaveAttribute("data-size", size);
+    await ad.scrollIntoViewIfNeeded();
+    await expect(ad.contentFrame().getByText(size)).toBeVisible();
+    const box = await ad.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  }
+  await page.locator("#cookies").click();
+  await page.locator('[data-choice="reject"]').click();
+  await expect(page.locator('iframe[src^="/native-ad/"]')).toHaveCount(0);
+});

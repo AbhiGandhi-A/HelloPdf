@@ -58,7 +58,7 @@ export const info: Record<string, string[]> = {
   ],
   advertising: [
     "Advertising disclosure",
-    "With permission, public pages may display a labelled direct sponsor link. Following it opens the sponsor’s site. No ad provider receives your files or previews.",
+    "After you enable advertising and personalization, the homepage may load a third-party Adsterra banner. You can withdraw permission in Cookie preferences. With permission, public pages may display a labelled direct sponsor link. Following it opens the sponsor’s site. No ad provider receives your files or previews.",
   ],
   copyright: [
     "Copyright policy",
