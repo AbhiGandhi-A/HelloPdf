@@ -82,7 +82,7 @@ export default function Workspace({ id }: { id: string }) {
     [remaining, setRemaining] = useState(lifetime / 1000),
     [notice, setNotice] = useState(""),
     [mode, M] = useState(id === "sign-pdf" ? "Signature" : "Text"),
-    [page, A] = useState(1);
+    [page, A] = useState(1),
     [downloadGate, setDownloadGate] = useState(false);
   const hi = useHindi();
   const [ready, setReady] = useState(false);
