@@ -6,7 +6,7 @@ const topics = [
   "Partnership",
   "Refund",
 ];
-export async function onRequest({ request, env }) {
+export async function onRequest({ request, env, waitUntil }) {
   const url = new URL(request.url);
   if (
     !env.DB ||
@@ -103,7 +103,36 @@ export async function onRequest({ request, env }) {
       "INSERT INTO contact_messages(email,message) VALUES(?,?)",
     ).bind(email, topic + " — " + message),
   ]);
+  if (waitUntil && env.SUPPORT_ALERT_URL && env.SUPPORT_ALERT_TOKEN) {
+    waitUntil(
+      notifySupport(env).catch(() =>
+        env.DB.prepare(
+          "INSERT INTO system_events(kind,value) VALUES('Support notification failed',1)",
+        ).run(),
+      ),
+    );
+  }
   return send(
     '<section>Message received. <a href="/">Return to tools</a></section>',
   );
+}
+
+async function notifySupport(env) {
+  const url = new URL(env.SUPPORT_ALERT_URL);
+  if (url.protocol !== "https:" || url.username || url.password)
+    throw Error("Invalid alert endpoint");
+  const res = await fetch(url, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+    headers: {
+      Authorization: "Bearer " + env.SUPPORT_ALERT_TOKEN,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      event: "contact.received",
+      message: "New enquiry in the HelloPDF support inbox.",
+    }),
+  });
+  if (!res.ok) throw Error("Support notification failed");
 }

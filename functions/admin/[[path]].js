@@ -134,6 +134,28 @@ export async function onRequest({ request, env }) {
     try {
       const data = await request.formData();
       let updates;
+      if (
+        page === "subscriptions" &&
+        role === "super" &&
+        data.get("verified") === "absent"
+      ) {
+        const uid = String(data.get("user")),
+          created = Number(data.get("created"));
+        const result = await db.batch([
+          db
+            .prepare(
+              "DELETE FROM checkout_locks WHERE user_id=? AND created=? AND created<=unixepoch()-900 AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE user_id=? AND status NOT IN ('expired','cancelled','completed')) RETURNING user_id",
+            )
+            .bind(uid, created, uid),
+          log("Checkout recovery requested for lock " + created),
+        ]);
+        if (!result[0].results.length)
+          return response(
+            "Lock changed or subscription exists. Review checkout again.",
+            409,
+          );
+        return Response.redirect(url.origin + "/admin/subscriptions", 303);
+      }
       if (page === "ad-revenue") {
         const sync = data.get("sync") === "adsense";
         const rows = sync
@@ -222,6 +244,30 @@ export async function onRequest({ request, env }) {
         "text/csv",
       );
     let body = filters(page, params);
+    if (page === "subscriptions" && role === "super") {
+      const locks = await db
+        .prepare(
+          "SELECT user_id,created,email FROM checkout_locks JOIN users ON users.id=checkout_locks.user_id WHERE created<=unixepoch()-900 ORDER BY created LIMIT 50",
+        )
+        .all();
+      if (locks.results.length)
+        body +=
+          "<h2>Unconfirmed checkouts</h2><p>Check the payment provider before releasing a lock. If a subscription exists, reconcile it first.</p>" +
+          locks.results
+            .map(
+              (lock) =>
+                '<form method="post"><strong>' +
+                escape(lock.email) +
+                " · " +
+                new Date(lock.created * 1000).toISOString() +
+                '</strong><input type="hidden" name="user" value="' +
+                escape(lock.user_id) +
+                '"><input type="hidden" name="created" value="' +
+                lock.created +
+                '"><label><input type="checkbox" name="verified" value="absent" required>I verified no subscription was created</label><button>Allow retry</button></form>',
+            )
+            .join("");
+    }
     if (page === "settings")
       body +=
         '<a href="?publication=1">Download publication snapshot</a><h2>Docsy</h2><p>Changes appear after the reviewed snapshot is built.</p>';
@@ -286,7 +332,7 @@ export async function onRequest({ request, env }) {
         "<p>Events in the last five minutes. Reload for current data.</p>";
     if (page === "languages")
       body +=
-        "<p>English is the only released language. Reviewed translations require a build and release.</p>";
+        "<p>English and Hindi tool names are available. Reviewed translations require a build and release.</p>";
     if (page === "analytics")
       for (const dimension of ["countries", "devices"])
         body +=

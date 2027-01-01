@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
-const pages = readdirSync("dist", { recursive: true }).filter((p) =>
-  p.endsWith(".html"),
-);
+const pages = readdirSync("dist", { recursive: true })
+  .map((p) => p.replaceAll("\\", "/"))
+  .filter((p) => p.endsWith(".html"));
 const read = (p) => readFileSync("dist/" + p, "utf8");
 const sitemap = read("sitemap.xml"),
   robots = read("robots.txt");

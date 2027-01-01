@@ -4,7 +4,7 @@ Astro, React and TypeScript application with a white and red theme. Public pages
 
 ## Local development
 
-Use Node 24 and npm in a POSIX shell. Run `npm ci` (postinstall copies the local English OCR worker, WASM and model), then `npm run dev`. Use `npm run build` and `npm run preview` to check the production output. The default origin is a placeholder. Set SITE_URL in the build environment before publishing.
+Use Node 24 and npm in PowerShell or a POSIX shell. Run `npm ci` (postinstall copies the local OCR worker, WASM and five language models), then `npm run dev`. Use `npm run build` and `npm run preview` to check the production output. The default origin is a placeholder. Set SITE_URL in the build environment before publishing.
 
 Run `npx playwright install --with-deps chromium firefox webkit` once. Run `npm run build && npm test` with port 4321 available. Playwright reuses a running local server. Tests use synthetic PDFs and the app logo. Catalog smoke tests and representative workflows run in all three engines. Test the installed PWA, Cloudflare headers, MFA and D1 independently in staging.
 
@@ -14,16 +14,33 @@ Run `npx playwright install --with-deps chromium firefox webkit` once. Run `npm 
 - [x] 60 public tool pages with local operations, including combined controls for target sizes, text and drawings, image placement, highlighting, character count and page count
 - [x] Static informational pages, ten guides, related links, sitemap, robots, metadata, custom 404
 - [x] Manifest, icons and a network-first cache for selected previously visited public paths and app assets
-- [x] D1 schema, disabled provider registry, role checks, read-only admin tables, reporting CSV import and export, UTC revenue rollups
-- [ ] End-to-end Cloudflare deployment, MFA policy verification, admin editing workflows, operational monitoring and rate limits
+- [x] D1 schema, disabled provider registry, role checks, administrative editing and reports, reporting CSV import and export, UTC revenue rollups
+- [ ] End-to-end Cloudflare deployment, MFA policy verification, operational monitoring and rate limits
 - [ ] Confirm seller eligibility and availability with each provider, build reviewed adapters, consent platform, placements, ads.txt validation, payment reconciliation, experiments
 - [ ] Owner identity, support and Docsy links, reviewed legal policies, translations and accessibility review
-- [ ] User accounts, paid plans, Razorpay, analytics, advanced Office and encrypted file workflows
+- [x] Account and supporter checkout code, payment receipts, refund status updates and opt-in analytics
+- [ ] Merchant sandbox verification, tax invoicing, advanced Office conversion and comprehensive encrypted file workflows
 - [ ] Full license review, dependency remediation, production performance and security testing
 
 ## Limitations
 
-Files are limited to 50 MB combined and 60 selections. Some render paths limit PDFs to 300 pages and canvases to 20 megapixels. Memory use can still exceed phone limits. Cancellation reloads the page and synchronous operations may temporarily delay it. Thumbnails show the first file. PDF edits use coordinates on unrotated pages. HTML and Markdown import extracts basic text without layout. Text generation uses a Latin font. OCR outputs English text, not a searchable PDF. Compression rasterizes pages and may lose annotations, forms, links and selectable text. Page copying does not guarantee preservation of interactive features or signatures. Never use cropping or metadata clearing as redaction.
+Files are limited to 50 MB combined and 60 selections. Some render paths limit PDFs to 300 pages and canvases to 20 megapixels. Memory use can still exceed phone limits. Cancellation clears the current selection and discards pending results. Work in progress can continue until the next progress checkpoint. Use the preview selector to switch files. PDF edits use coordinates on unrotated pages. HTML and Markdown import extracts basic text without layout. Text generation uses a Latin font. OCR can produce plain text or searchable PDFs in English, Hindi, French, German and Spanish. Review recognition accuracy before relying on the output. Default compression rasterizes pages and may lose annotations, forms, links and selectable text. Page copying does not guarantee preservation of interactive features or signatures. Never use cropping or metadata clearing as redaction.
+
+## New workflows
+
+- Under Edit PDF choose Redact, enter the rectangle in points relative to the bottom left of the rendered page and inspect the downloaded result. This rasterizes the entire document and removes the original text layer. The feature handles one rectangle per run.
+- Text to PDF also accepts DOCX body text. Images, tables as formatted objects, headers and footers are omitted. PDF text generation is limited to characters supported by the built-in font.
+- Compress PDF offers Preserve text. It rewrites the document and keeps the original if the result is larger. Target size and JPEG quality only apply to raster compression.
+- OCR, text extraction and selected rendering tools accept an optional local PDF password. Preview still requires an unlocked document. Restricted PDFs are rejected.
+- The header language menu switches the catalog names and selected controls between English and Hindi. Descriptions, most settings and messages remain in English.
+
+## Publication and operations
+
+The manual Pages workflow imports public D1 fields before building. Apply the migrations and grant the selected environment's token database read access first. A failed query stops publication. Changes appear on the next successful release. For local builds, the settings export can be saved to the ignored src/published.json file. Avoid putting credentials into that file.
+
+Checkout failures with an uncertain outcome keep the account locked. After 15 minutes a super administrator can review the entry under Subscriptions. Confirm in the provider console that no subscription exists before releasing the lock. If a subscription exists, reconcile the existing provider record first. A signed full refund event updates the local transaction and request. Partial refunds require manual review. This workflow does not issue refunds or tax invoices.
+
+Set SUPPORT_ALERT_URL and SUPPORT_ALERT_TOKEN as optional Pages secrets to notify an HTTPS webhook of new contact submissions. The endpoint receives a generic event without the email or message. Delivery failures appear in system events. The support record remains in D1.
 
 ## Cloudflare staging and recovery
 
@@ -36,7 +53,7 @@ Files are limited to 50 MB combined and 60 selections. Some render paths limit P
 
 ## Advertising and accounting
 
-All 55 entries are unverified inventory, including legacy names. Six candidates are marked for research. Database constraints prohibit activation. There are no provider scripts, live payments or authorized seller records. No ad slot is rendered. Before implementing any adapter check current official availability, publisher acceptance, required notices, jurisdictional consent and withdrawal, exclusivity, script origins, permitted formats and seller records. Keep creatives isolated from files and processing. Review mobile spacing, performance and fallback behavior. Use a sandboxed test origin and obtain approval before a separate deployment. Never use income estimates as finalized amounts.
+All 55 entries are unverified inventory, including legacy names. Six candidates are marked for research. Direct text sponsorship requires explicit approval, an active placement, campaign dates, consent and build/runtime flags. See AD_PROVIDER_STATUS.md for opt-in partner text campaigns and activation constraints. External ad scripts are absent. AdSense reporting is separate from ad delivery. Before implementing any adapter check current official availability, publisher acceptance, required notices, jurisdictional consent and withdrawal, exclusivity, script origins, permitted formats and seller records. Keep creatives isolated from files and processing. Review mobile spacing, performance and fallback behavior. Use a sandboxed test origin and obtain approval before a separate deployment. Never use income estimates as finalized amounts.
 
 In /admin/revenue import a UTF-8 CSV with this header and up to 50 rows.
 

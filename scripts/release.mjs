@@ -82,5 +82,21 @@ const fingerprint = createHash("sha256")
   .slice(0, 12);
 writeFileSync(
   "dist/sw.js",
-  serviceWorker.replace("hellopdf-public-v3", "hellopdf-public-" + fingerprint),
+  serviceWorker
+    .replace(
+      "const allowed = new Set([",
+      "const allowed = new Set([" +
+        pages
+          .filter(
+            (p) =>
+              p.endsWith("index.html") &&
+              read("dist/" + p).includes("Workspace."),
+          )
+          .map(
+            (p) =>
+              JSON.stringify("/" + p.replaceAll("\\", "/").slice(0, -10)) + ",",
+          )
+          .join(""),
+    )
+    .replace("hellopdf-public-v3", "hellopdf-public-" + fingerprint),
 );

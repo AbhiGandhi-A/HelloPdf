@@ -1,5 +1,11 @@
 import { escape as e } from "./security.js";
 import registry from "./registry.json" with { type: "json" };
+const direct = "Custom direct sponsorship provider";
+const partners = Object.keys(registry).filter(
+  (name) =>
+    !/(legacy|infrastructure)/i.test(registry[name].status) &&
+    !["Google AdSense", "Google Ad Manager", "Prebid.js"].includes(name),
+);
 export function sellers(input) {
   const unique = new Map();
   for (const line of input.split(/\r?\n/)) {
@@ -93,7 +99,7 @@ export function controls(page, rows, canEdit) {
           e(row.status) +
           " · " +
           e(meta?.status) +
-          "</summary><p>Serving disabled. No reporting sync. Enter public IDs only.</p>" +
+          "</summary><p>Approval alone does not serve ads. Use only authorized formats. Enter public IDs only.</p>" +
           (meta?.url
             ? '<a target="_blank" rel="noopener noreferrer" href="' +
               e(meta.url) +
@@ -123,6 +129,7 @@ export function controls(page, rows, canEdit) {
           "</summary>" +
           form(
             hidden("id", row.id) +
+              select("provider", partners, row.provider || direct) +
               select("dimensions", dimensions, row.dimensions) +
               "<figure><div></div></figure>" +
               select("device", ["all", "desktop", "mobile"], row.device) +
@@ -158,9 +165,10 @@ export function controls(page, rows, canEdit) {
     );
   if (page === "sponsors")
     return (
-      "<details><summary>Direct sponsor campaign</summary>" +
+      "<details><summary>Approved text link campaign</summary><p>Use only when the partner explicitly authorizes a static sponsored link. External link destinations must also be approved in the server configuration.</p>" +
       form(
-        input("title") +
+        select("provider", partners, direct) +
+          input("title") +
           input("href", "", "url") +
           input("start", "", "date") +
           input("end", "", "date") +
@@ -251,7 +259,7 @@ export async function change(db, page, data, email) {
         ),
         stmt(
           "UPDATE ad_placement_rules SET provider=?,device=?,included=?,excluded=?,priority=?,allocation=? WHERE placement=?",
-          "Custom direct sponsorship provider",
+          get("provider") ? option("provider", partners) : direct,
           option("device", ["all", "mobile", "desktop"]),
           get("included"),
           get("excluded"),
@@ -288,11 +296,12 @@ export async function change(db, page, data, email) {
         throw Error();
       return [
         stmt(
-          "INSERT INTO sponsorship_campaigns(title,href,start,end,enabled) VALUES(?,?,?,?,1)",
+          "INSERT INTO sponsorship_campaigns(title,href,start,end,enabled,provider) VALUES(?,?,?,?,1,?)",
           get("title").slice(0, 90),
           link.href,
           get("start"),
           get("end"),
+          get("provider") ? option("provider", partners) : direct,
         ),
       ];
     }

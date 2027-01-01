@@ -1,3 +1,4 @@
+import { publication } from "../scripts/publication.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -85,8 +86,10 @@ test("full admin navigation, signed sessions, role restrictions, malicious conte
       .setExpirationTime(exp)
       .sign(privateKey);
   const key = { ...(await exportJWK(publicKey)), kid: "test" };
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json({ keys: [key] }),
+  t.mock.method(globalThis, "fetch", async (url) =>
+    String(url).includes("api.razorpay.com")
+      ? new Response(null, { status: 400 })
+      : Response.json({ keys: [key] }),
   );
   const headers = { "cf-access-jwt-assertion": await token("1h") };
   DB.db.exec(
@@ -181,6 +184,37 @@ test("full admin navigation, signed sessions, role restrictions, malicious conte
     ).status,
     200,
   );
+  const checkout = () =>
+    account({
+      env: {
+        ...customer,
+        PAYMENTS_MODE: "test",
+        RAZORPAY_KEY_ID: "rzp_test_fixture",
+        RAZORPAY_KEY_SECRET: "test",
+        RAZORPAY_WEBHOOK_SECRET: "test",
+        RAZORPAY_MONTHLY_PLAN: "plan_m",
+        RAZORPAY_YEARLY_PLAN: "plan_y",
+      },
+      request: post(
+        "/account/",
+        { action: "monthly" },
+        { "cf-access-jwt-assertion": customerToken },
+      ),
+    });
+  assert.equal((await checkout()).status, 502);
+  assert.equal((await checkout()).status, 502);
+  assert.equal(
+    DB.prepare("SELECT COUNT(*) n FROM checkout_locks").first().n,
+    0,
+  );
+  const user = DB.prepare("SELECT id FROM users").first().id;
+  DB.prepare("INSERT INTO checkout_locks VALUES(?,1)").bind(user).run();
+  assert.equal((await get("subscriptions")).status, 403);
+  DB.db.exec("UPDATE admin_users SET role='super'");
+  assert.match(await (await get("subscriptions")).text(), /Allow retry/);
+  const recovery = { user, created: "1", verified: "absent" };
+  assert.equal((await save("subscriptions", recovery)).status, 303);
+  assert.equal((await save("subscriptions", recovery)).status, 409);
 });
 test("sellers, revenue minor units and quota thresholds", () => {
   assert.throws(() =>
@@ -226,6 +260,31 @@ test("direct campaigns require explicit provider approval, placement and global 
   });
   await set("advertisements", { advertising: "on" });
   assert.equal((await (await sponsor(ctx)).json()).length, 1);
+  const provider = "Media.net";
+  await set("ad-networks", { provider, approval: "approved" });
+  await set("ad-placements", {
+    provider,
+    dimensions: "responsive",
+    device: "all",
+    enabled: "on",
+    id: "home-grid",
+    allocation: 100,
+  });
+  await set("sponsors", {
+    provider,
+    title: "Example approved text link",
+    href: "https://example.org/offer",
+    start: "2001-01-01",
+    end: "2090-01-01",
+    approved: "on",
+  });
+  assert.equal((await (await sponsor(ctx)).json()).length, 0);
+  env.APPROVED_LINK_PARTNERS = JSON.stringify({
+    [provider]: ["https://example.org"],
+  });
+  const links = await (await sponsor(ctx)).json();
+  assert.equal(links.length, 1);
+  assert.equal(links[0].provider, provider);
   await set("advertisements", { advertising: "off" });
   assert.equal((await (await sponsor(ctx)).json()).length, 0);
 });
@@ -293,24 +352,72 @@ test("signed mock subscriptions, replay and closed live mode", async (t) => {
     DB.prepare("SELECT status FROM subscriptions").first().status,
     "active",
   );
+  const refund = JSON.stringify({
+    event: "refund.processed",
+    created_at: 120,
+    payload: {
+      refund: {
+        entity: {
+          payment_id: "pay_test",
+          status: "processed",
+          amount: 9900,
+          currency: "INR",
+        },
+      },
+    },
+  });
+  for (let i = 0; i < 2; i++) {
+    const res = await webhook({
+      env,
+      request: new Request(origin + "/api/razorpay", {
+        method: "POST",
+        body: refund,
+        headers: {
+          "content-length": String(refund.length),
+          "x-razorpay-event-id": "refund_event",
+          "x-razorpay-signature": createHmac("sha256", "fixture")
+            .update(refund)
+            .digest("hex"),
+        },
+      }),
+    });
+    assert.equal(res.status, 200);
+  }
+  assert.equal(
+    DB.prepare("SELECT status FROM payment_transactions").first().status,
+    "refunded",
+  );
+  assert.equal(
+    DB.prepare("SELECT count(*) n FROM refund_requests").first().n,
+    1,
+  );
 });
 test("Turnstile rejection, submission and rate limit", async (t) => {
   const env = {
     DB: database(),
     RATE_SECRET: "test",
+    SUPPORT_ALERT_URL: "https://alerts.invalid/",
+    SUPPORT_ALERT_TOKEN: "fixture",
     TURNSTILE_SITE_KEY: "test",
     TURNSTILE_SECRET: "test",
   };
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json({
+  const pending = [],
+    alerts = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    if (String(url) === env.SUPPORT_ALERT_URL) {
+      alerts.push(opts.body);
+      return new Response(null, { status: 503 });
+    }
+    return Response.json({
       success: true,
       action: "contact",
       hostname: "test.invalid",
-    }),
-  );
+    });
+  });
   const send = (token) =>
     contact({
       env,
+      waitUntil: (p) => pending.push(p),
       request: post("/api/contact", {
         email: "x@example.org",
         message: "Example question",
@@ -321,6 +428,15 @@ test("Turnstile rejection, submission and rate limit", async (t) => {
   assert.equal((await send("")).status, 400);
   for (let i = 0; i < 5; i++) assert.equal((await send("test")).status, 200);
   assert.equal((await send("test")).status, 429);
+  await Promise.all(pending);
+  assert.equal(alerts.length, 5);
+  assert.doesNotMatch(alerts.join(""), /x@example.org|Example question/);
+  assert.equal(
+    env.DB.prepare(
+      "SELECT COUNT(*) n FROM system_events WHERE kind='Support notification failed'",
+    ).first().n,
+    5,
+  );
 });
 test("metrics store only allowed dimensions", async () => {
   const DB = database();
@@ -403,4 +519,35 @@ test("Arabic direction, locale inventory and missing translation fallback", () =
   assert.equal(Object.keys(languages).length, 15);
   assert.equal(direction("ar"), "rtl");
   assert.equal(fallback({}, "fr", "hello", "Hello"), "Hello");
+});
+
+test("release imports reviewed public fields and fails closed on D1 errors", async () => {
+  const DB = database();
+  const env = {
+    D1_ID: "a".repeat(36),
+    CLOUDFLARE_ACCOUNT_ID: "b".repeat(32),
+    CLOUDFLARE_API_TOKEN: "fixture",
+  };
+  const snapshot = await publication(env, async (url, options) => {
+    assert.equal(options.headers.Authorization, "Bearer fixture");
+    assert.ok(url.endsWith("/" + env.D1_ID + "/query"));
+    const { sql } = JSON.parse(options.body);
+    return Response.json({
+      success: true,
+      result: [{ success: true, ...DB.prepare(sql).all() }],
+    });
+  });
+  assert.equal(snapshot.tools.length, 60);
+  assert.deepEqual(snapshot.translations, []);
+  assert.deepEqual(Object.keys(snapshot).sort(), [
+    "docsy",
+    "guides",
+    "seo",
+    "tools",
+    "translations",
+  ]);
+  await assert.rejects(
+    publication(env, async () => new Response(null, { status: 503 })),
+    /Cannot import/,
+  );
 });

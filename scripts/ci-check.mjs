@@ -1,8 +1,11 @@
 import { spawnSync } from "node:child_process";
 const result = spawnSync(
-  "npx",
+  process.execPath,
   [
+    process.env.npm_execpath,
+    "exec",
     "--yes",
+    "--",
     "wrangler@4.177.0",
     "pages",
     "functions",

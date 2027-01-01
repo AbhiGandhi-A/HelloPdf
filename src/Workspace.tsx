@@ -1,3 +1,4 @@
+import { useHindi, hindi } from "./language";
 import { track } from "./consent";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -81,6 +82,11 @@ export default function Workspace({ id }: { id: string }) {
     [notice, setNotice] = useState(""),
     [mode, M] = useState(id === "sign-pdf" ? "Signature" : "Text"),
     [page, A] = useState(1);
+  const hi = useHindi();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const job = useRef(0),
+    [preview, setPreview] = useState(0);
   const ink = useRef<HTMLCanvasElement>(null),
     drawn = useRef(false),
     extra = useRef<HTMLInputElement>(null);
@@ -150,8 +156,10 @@ export default function Workspace({ id }: { id: string }) {
       return E("This file is empty. Choose a file with content.");
     if (
       inputImage &&
-      Array.from(incoming).some(
-        (f) => !/^image\/(jpeg|png|webp|bmp)$/.test(f.type),
+      Array.from(incoming).some((f) =>
+        f.type
+          ? !/^image\/(jpeg|png|webp|bmp)$/.test(f.type)
+          : !/\.(jpe?g|png|webp|bmp)$/i.test(f.name),
       )
     )
       return E("Select a JPG, PNG, WebP or BMP picture.");
@@ -159,6 +167,7 @@ export default function Workspace({ id }: { id: string }) {
     if (next.reduce((n, f) => n + f.size, 0) > 50e6 || next.length > 60)
       return E("Choose up to 60 files totaling 50 MB or less.");
     setNotice("");
+    setPreview(0);
     F(next);
     A(1);
     E("");
@@ -218,6 +227,7 @@ export default function Workspace({ id }: { id: string }) {
       o.width = "413";
       o.height = "531";
     }
+    const token = ++job.current;
     B(true);
     P(0);
     try {
@@ -230,10 +240,14 @@ export default function Workspace({ id }: { id: string }) {
           id,
           files,
           o,
-          P,
+          (value) => {
+            if (token !== job.current) throw Error("Cancelled");
+            P(value);
+          },
           ink.current || undefined,
           mode === "Image" ? extra.current?.files?.[0] : undefined,
         );
+      if (token !== job.current) return;
       F([]);
       setRemaining(lifetime / 1000);
       R({
@@ -249,13 +263,14 @@ export default function Workspace({ id }: { id: string }) {
       counts[id] = (counts[id] || 0) + 1;
       localStorage.usage = JSON.stringify(counts);
     } catch (err: any) {
+      if (token !== job.current) return;
       track("failure");
       E(
         err.message?.slice(0, 180) ||
           "Unable to process this file. Try a smaller, unlocked copy.",
       );
     } finally {
-      B(false);
+      if (token === job.current) B(false);
     }
   }
   if (res)
@@ -270,7 +285,8 @@ export default function Workspace({ id }: { id: string }) {
           href={res.url}
           download={"HelloPDF-" + id + "." + res.ext}
         >
-          <Download size={18} /> Download {res.ext.toUpperCase()}
+          <Download size={18} /> {hi ? "डाउनलोड करें" : "Download"}{" "}
+          {res.ext.toUpperCase()}
         </a>
         <div className="expiry">
           <p>
@@ -304,7 +320,12 @@ export default function Workspace({ id }: { id: string }) {
       </div>
     );
   return (
-    <form className="box" onSubmit={process} onChange={() => setNotice("")}>
+    <form
+      hidden={!ready}
+      className="box"
+      onSubmit={process}
+      onChange={() => setNotice("")}
+    >
       {notice && (
         <p role="status" className="cleared">
           {notice}
@@ -322,7 +343,8 @@ export default function Workspace({ id }: { id: string }) {
           >
             <UploadCloud size={40} />
             <span className="primary">
-              Select {pdf ? "PDF" : inputImage ? "image" : "file"}
+              {hi ? "चुनें" : "Select"}{" "}
+              {pdf ? "PDF" : inputImage ? "image" : "file"}
               {multi ? "s" : ""}
             </span>
             or drop here · 50 MB total
@@ -374,7 +396,25 @@ export default function Workspace({ id }: { id: string }) {
         ))}
         {files.length > 0 && (pdf || inputImage) && (
           <>
-            <Preview file={files[0]} pdf={pdf} page={page} />
+            {files.length > 1 && (
+              <label>
+                Preview file
+                <select
+                  value={preview < files.length ? preview : 0}
+                  onChange={(e) => {
+                    setPreview(+e.target.value);
+                    A(1);
+                  }}
+                >
+                  {files.map((file, i) => (
+                    <option key={i} value={i}>
+                      {i + 1}. {file.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <Preview file={files[preview] ?? files[0]} pdf={pdf} page={page} />
             {pdf && (
               <label>
                 Preview page
@@ -388,6 +428,41 @@ export default function Workspace({ id }: { id: string }) {
             )}
           </>
         )}
+        {is("text-to-pdf") && (
+          <p>
+            Accepts plain text and DOCX body text. Formatting and images are
+            omitted.
+          </p>
+        )}
+        {is("compress-pdf") &&
+          select("compression", "Compression", [
+            "Rasterize pages",
+            "Preserve text",
+          ])}
+        {is(
+          "ocr-pdf",
+          "pdf-to-text",
+          "pdf-to-jpg",
+          "pdf-to-png",
+          "pdf-to-webp",
+          "grayscale-pdf",
+          "optimize-scanned-pdf",
+        ) && (
+          <label>
+            PDF password (optional, for processing only)
+            <input name="password" autoComplete="off" type="password" />
+          </label>
+        )}
+        {is("ocr-pdf", "image-to-text") &&
+          select("language", "Recognition language", [
+            "English",
+            "Hindi",
+            "Spanish",
+            "French",
+            "German",
+          ])}
+        {is("ocr-pdf", "image-to-text") &&
+          select("ocrOutput", "Output", ["Plain text", "Searchable PDF"])}
         {is(
           "split-pdf",
           "extract-pdf-pages",
@@ -431,8 +506,12 @@ export default function Workspace({ id }: { id: string }) {
             {is("edit-pdf") && (
               <label>
                 Action
-                <select value={mode} onChange={(e) => M(e.target.value)}>
-                  {["Text", "Image", "Highlight", "Draw"].map((m) => (
+                <select
+                  aria-label="Action"
+                  value={mode}
+                  onChange={(e) => M(e.target.value)}
+                >
+                  {["Text", "Image", "Highlight", "Draw", "Redact"].map((m) => (
                     <option key={m}>{m}</option>
                   ))}
                 </select>
@@ -443,6 +522,15 @@ export default function Workspace({ id }: { id: string }) {
             {mode === "Text"
               ? field("size", "Font size", 18)
               : field("width", "Width (pt)", 160)}
+            {mode === "Redact" && (
+              <>
+                {field("height", "Height (pt)", 40)}
+                <p>
+                  Black out one rectangle on the rendered page. All pages become
+                  images. Inspect the saved file before sharing.
+                </p>
+              </>
+            )}
             {mode === "Image" && (
               <label>
                 Picture
@@ -522,7 +610,7 @@ export default function Workspace({ id }: { id: string }) {
         )}
         {!busy && !is("pdf-viewer") && (
           <>
-            <button className="primary">{t.name}</button>
+            <button className="primary">{hi ? hindi[id] : t.name}</button>
             <p>
               Download your result within 2 minutes before it clears
               automatically.
@@ -533,8 +621,17 @@ export default function Workspace({ id }: { id: string }) {
       {busy && (
         <>
           <progress value={progress || undefined} max="1" />
-          <button type="button" onClick={() => location.reload()}>
-            Cancel
+          <button
+            type="button"
+            onClick={() => {
+              job.current++;
+              B(false);
+              P(0);
+              F([]);
+              clearResult("Processing cancelled. Files removed from this tab.");
+            }}
+          >
+            {hi ? "रद्द करें" : "Cancel"}
           </button>
         </>
       )}

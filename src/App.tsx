@@ -1,3 +1,4 @@
+import { categories, hindi, useHindi, chooseLanguage } from "./language";
 import { HeaderAd, ToolGridAd, MobileAd } from "./Ads";
 import { useState, useEffect } from "react";
 import {
@@ -39,6 +40,7 @@ export function Header({
 }: {
   translations?: { label: string; url: string }[];
 }) {
+  const hi = useHindi();
   const [menu, M] = useState(""),
     [dark, D] = useState(false),
     [install, I] = useState<any>();
@@ -69,23 +71,19 @@ export function Header({
         </a>
         <nav className={menu === "mobile" ? "open" : ""}>
           <button aria-expanded={menu === "all"} onClick={() => toggle("all")}>
-            All Tools <ChevronDown size={15} />
+            {hi ? categories[0] : "All Tools"} <ChevronDown size={15} />
           </button>
           {[1, 3, 4, 5].map((i) => (
             <a
               key={i}
               onClick={() => M("")}
-              href={
-                i === 1
-                  ? "/organize-pdf#tools"
-                  : "/?group=" + i + "#tools"
-              }
+              href={i === 1 ? "/organize-pdf#tools" : "/?group=" + i + "#tools"}
             >
-              {groups[i]}
+              {hi ? categories[i] : groups[i]}
               {i !== 5 && " PDF"}
             </a>
           ))}
-          <a href="/pricing">Pricing</a>
+          <a href="/pricing">{hi ? "कीमत" : "Pricing"}</a>
           <button
             className="mobile"
             onClick={() => (install ? install.prompt() : toggle("install"))}
@@ -96,7 +94,7 @@ export function Header({
         </nav>
         <div className="actions">
           <button aria-label="Language" onClick={() => toggle("lang")}>
-            <Globe size={18} /> EN <ChevronDown size={13} />
+            <Globe size={18} /> {hi ? "HI" : "EN"} <ChevronDown size={13} />
           </button>
           <button
             aria-label="Switch theme"
@@ -130,9 +128,7 @@ export function Header({
                 <a
                   onClick={() => M("")}
                   href={
-                    i === 1
-                      ? "/organize-pdf#tools"
-                      : "/?group=" + i + "#tools"
+                    i === 1 ? "/organize-pdf#tools" : "/?group=" + i + "#tools"
                   }
                 >
                   <strong>{g}</strong>
@@ -150,7 +146,22 @@ export function Header({
         )}
         {menu === "lang" && (
           <div className="popover">
-            ✓ English
+            {[
+              ["en", "English"],
+              ["hi", "हिन्दी"],
+            ].map(([code, label]) => (
+              <button
+                lang={code}
+                key={code}
+                aria-pressed={hi === (code === "hi")}
+                onClick={() => {
+                  chooseLanguage(code);
+                  M("");
+                }}
+              >
+                {label}
+              </button>
+            ))}
             {translations.map((t) => (
               <div key={t.url}>
                 <a href={t.url}>{t.label}</a>
@@ -173,6 +184,9 @@ export function Header({
   );
 }
 export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
+  const hi = useHindi();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [q, Q] = useState(""),
     [g, G] = useState(initialGroup),
     [fav, F] = useState<string[]>([]),
@@ -197,14 +211,22 @@ export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
         g === t.group ||
         (g === 7 && fav.includes(t.id)) ||
         (g === 8 && recent.includes(t.id))) &&
-      (t.name + " " + t.desc).toLowerCase().includes(q.trim().toLowerCase()),
+      (t.name + " " + t.desc + " " + (hi ? hindi[t.id] : ""))
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
   );
   if (g === 8) list.sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id));
   return (
     <>
       <section className="hero">
         <h1>
-          Every PDF tool you need, <span>in one place.</span>
+          {hi ? (
+            "सभी PDF टूल एक ही जगह"
+          ) : (
+            <>
+              Every PDF tool you need, <span>in one place.</span>
+            </>
+          )}
         </h1>
         <p>
           Merge, split, compress, convert and edit your documents with fast and
@@ -214,7 +236,8 @@ export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
           <Search />
           <input
             aria-label="Search tools"
-            placeholder="Search for a tool..."
+            disabled={!ready}
+            placeholder={hi ? "टूल खोजें..." : "Search for a tool..."}
             value={q}
             onChange={(e) => {
               Q(e.target.value);
@@ -266,7 +289,7 @@ export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
                 }}
               >
                 <Icon />
-                {label}
+                {hi ? categories[i] : label}
               </button>
             );
           })}
@@ -278,7 +301,7 @@ export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
                 <i className={"icon c" + color}>
                   <Icon />
                 </i>
-                <h2>{name}</h2>
+                <h2 lang={hi ? "hi" : "en"}>{hi ? hindi[id] : name}</h2>
                 {g === 8 && usage[id] > 0 && (
                   <small>{usage[id]} completed on this device</small>
                 )}

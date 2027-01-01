@@ -35,6 +35,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit && npm run typecheck && npm run lint
+      - name: Import reviewed content from the selected D1 database
+        run: node scripts/publication.mjs
+        env:
+          D1_ID: ${{ vars.D1_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       - run: test -n "$SITE_URL" && npm run build
       - run: npm run cf-check
       - run: npx playwright install --with-deps chromium firefox webkit

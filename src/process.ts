@@ -30,14 +30,27 @@ async function picture(file: Blob) {
   im.close();
   return c;
 }
-async function recognize(c: HTMLCanvasElement) {
+async function ocrWorker(language: string) {
   const { createWorker } = await import("tesseract.js");
-  const w = await createWorker("eng", 1, {
-    workerPath: "/ocr/worker.min.js",
-    langPath: location.origin + "/ocr",
-    corePath: "/ocr",
-    workerBlobURL: false,
-  });
+  const w = await createWorker(
+    new Map([
+      ["Hindi", "hin"],
+      ["Spanish", "spa"],
+      ["French", "fra"],
+      ["German", "deu"],
+    ]).get(language) ?? "eng",
+    1,
+    {
+      workerPath: "/ocr/worker.min.js",
+      langPath: location.origin + "/ocr",
+      corePath: "/ocr",
+      workerBlobURL: false,
+    },
+  );
+  return w;
+}
+async function recognize(c: HTMLCanvasElement, o: Options) {
+  const w = await ocrWorker(o.language);
   try {
     return (await w.recognize(c)).data.text;
   } finally {
@@ -57,12 +70,12 @@ export function range(s: string, n: number) {
   }
   return a;
 }
-export async function reader(f: File) {
+export async function reader(f: File, password?: string) {
   const pdf = await import("pdfjs-dist");
   pdf.GlobalWorkerOptions.workerSrc = (
     await import("pdfjs-dist/build/pdf.worker.min.mjs?url")
   ).default;
-  const task = pdf.getDocument({ data: await f.arrayBuffer() });
+  const task = pdf.getDocument({ password, data: await f.arrayBuffer() });
   let d;
   try {
     d = await task.promise;
@@ -126,7 +139,24 @@ export async function run(
   }
   if (o.image) {
     let c = await picture(f);
-    if (id === "image-to-text") return txt(await recognize(c));
+    if (id === "image-to-text") {
+      if (o.ocrOutput !== "Searchable PDF") return txt(await recognize(c, o));
+      const worker = await ocrWorker(o.language);
+      try {
+        const { data } = await worker.recognize(
+          c,
+          { pdfTextOnly: false },
+          { pdf: true },
+        );
+        if (!data.pdf) throw Error("Could not generate a searchable PDF.");
+        return result(
+          new Blob([new Uint8Array(data.pdf)], { type: "application/pdf" }),
+          "pdf",
+        );
+      } finally {
+        await worker.terminate();
+      }
+    }
     if (id === "image-to-base64") {
       const r = new FileReader();
       return txt(
@@ -198,8 +228,68 @@ export async function run(
   async function copy(doc: any, idx: number[]) {
     for (const page of await out.copyPages(doc, idx)) out.addPage(page);
   }
+  if (id === "compress-pdf" && o.compression === "Preserve text") {
+    const b = await save(await load(f));
+    return result(
+      b.size < f.size ? b : f,
+      "pdf",
+      b.size < f.size
+        ? "Text preserved."
+        : "Original retained because rewriting did not reduce size.",
+    );
+  }
+  if (id === "edit-pdf" && o.mode === "Redact") {
+    const d = await reader(f);
+    try {
+      if (
+        d.numPages > 300 ||
+        !Number.isInteger(+o.page) ||
+        +o.page < 1 ||
+        +o.page > d.numPages
+      )
+        fail("Select a valid page within a document of up to 300 pages.");
+      for (let i = 1; i <= d.numPages; i++) {
+        const c = await render(d, i, 2);
+        if (i === +o.page) {
+          const [x, y, w, h] = [o.x, o.y, o.width, o.height].map(
+            (v) => 2 * Number(v),
+          );
+          if (
+            ![x, y, w, h].every(Number.isInteger) ||
+            x < 0 ||
+            y < 0 ||
+            w <= 0 ||
+            h <= 0 ||
+            x + w > c.width ||
+            y + h > c.height
+          )
+            fail("Keep the rectangle inside the page.");
+          const ctx = c.getContext("2d")!;
+          ctx.fillStyle = "#000";
+          ctx.fillRect(x, c.height - y - h, w, h);
+        }
+        const image = await out.embedPng(await (await encode(c)).arrayBuffer());
+        const width = c.width / 2,
+          height = c.height / 2;
+        out.addPage([width, height]).drawImage(image, { width, height });
+        c.width = 0;
+        (await d.getPage(i)).cleanup();
+        progress(i / d.numPages);
+      }
+      return result(
+        await save(),
+        "pdf",
+        "Check the black rectangle before sharing. All pages were flattened.",
+      );
+    } finally {
+      await d.loadingTask.destroy();
+    }
+  }
   if (["text-to-pdf", "html-to-pdf", "markdown-to-pdf"].includes(id)) {
-    let s = await f.text();
+    let s =
+      id === "text-to-pdf" && /\.docx$/i.test(f.name)
+        ? await wordText(f)
+        : await f.text();
     if (id === "html-to-pdf") s = s.replace(/<[^>]*>/g, " ");
     if (id === "markdown-to-pdf") s = s.replace(/[*_`#]/g, "");
     if (s.length > 150000) fail("Use fewer than 150,000 characters.");
@@ -243,22 +333,50 @@ export async function run(
     ].includes(id)
   ) {
     async function read(file: File) {
-      const d = await reader(file),
+      const d = await reader(file, o.password || undefined),
         n = d.numPages;
       try {
         if (n > 300)
           fail("Split this document into sections of 300 pages or fewer.");
-        if (["pdf-to-text", "compare-pdf-text", "ocr-pdf"].includes(id)) {
+        if (id === "ocr-pdf") {
+          const worker = await ocrWorker(o.language),
+            lines: string[] = [];
+          try {
+            for (let i = 1; i <= n; i++) {
+              progress((i - 1) / n);
+              const c = await render(d, i, 1.6);
+              if (o.ocrOutput === "Searchable PDF") {
+                const { data } = await worker.recognize(
+                  c,
+                  { pdfTextOnly: false },
+                  { pdf: true },
+                );
+                if (!data.pdf)
+                  throw Error("Could not generate a searchable PDF.");
+                await copy(
+                  await PDFDocument.load(new Uint8Array(data.pdf)),
+                  [0],
+                );
+              } else lines.push((await worker.recognize(c)).data.text);
+              c.width = 0;
+              (await d.getPage(i)).cleanup();
+              progress(i / n);
+            }
+            return o.ocrOutput === "Searchable PDF"
+              ? result(await save(), "pdf")
+              : lines.join("\n");
+          } finally {
+            await worker.terminate();
+          }
+        }
+        if (["pdf-to-text", "compare-pdf-text"].includes(id)) {
           let lines = [];
           for (let i = 1; i <= n; i++) {
-            if (id === "ocr-pdf")
-              lines.push(await recognize(await render(d, i, 1.6)));
-            else
-              lines.push(
-                (await (await d.getPage(i)).getTextContent()).items
-                  .map((x: any) => x.str + (x.hasEOL ? "\n" : " "))
-                  .join(""),
-              );
+            lines.push(
+              (await (await d.getPage(i)).getTextContent()).items
+                .map((x: any) => x.str + (x.hasEOL ? "\n" : " "))
+                .join(""),
+            );
             (await d.getPage(i)).cleanup();
             progress(i / n);
           }
@@ -511,4 +629,42 @@ export async function run(
     }
   }
   return result(await save(), "pdf");
+}
+
+async function wordText(file: File) {
+  const zip = await (
+    await import("jszip")
+  ).default.loadAsync(await file.arrayBuffer());
+  const entry = zip.file("word/document.xml");
+  if (!entry) throw Error("Choose a DOCX document with body text.");
+  const xml = await new Promise<string>((resolve, reject) => {
+    let text = "";
+    const stream = (
+      entry as typeof entry & {
+        internalStream(
+          type: "string",
+        ): import("jszip").JSZipStreamHelper<string>;
+      }
+    ).internalStream("string");
+    stream
+      .on("data", (chunk: string) => {
+        if (text.length + chunk.length > 4000000) {
+          stream.pause();
+          reject(Error("Document body exceeds 4 million characters."));
+          return;
+        }
+        text += chunk;
+      })
+      .on("error", reject)
+      .on("end", () => resolve(text))
+      .resume();
+  });
+  if (/<!DOCTYPE/i.test(xml)) throw Error("Unsupported XML document.");
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.querySelector("parsererror")) throw Error("Invalid Word document.");
+  return Array.from(doc.getElementsByTagNameNS("*", "p"), (p) =>
+    Array.from(p.getElementsByTagNameNS("*", "t"), (t) => t.textContent).join(
+      "",
+    ),
+  ).join("\n");
 }

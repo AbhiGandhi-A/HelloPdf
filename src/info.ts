@@ -30,7 +30,7 @@ export const info: Record<string, string[]> = {
   ],
   pricing: [
     "Pricing",
-    "All available tools are free. There are no subscriptions or payment requests.",
+    "All available tools are free. Optional supporter memberships help fund the tools. No subscription is required.",
   ],
   privacy: [
     "Privacy policy",
@@ -50,7 +50,7 @@ export const info: Record<string, string[]> = {
   ],
   processing: [
     "File processing policy",
-    "Tools read your selection in browser memory. PDF rendering and text recognition can start local workers. OCR downloads the English model from this site.",
+    "Tools read your selection in browser memory. PDF rendering and text recognition can start local workers. OCR downloads the selected recognition model from this site.",
   ],
   retention: [
     "File retention policy",
@@ -130,7 +130,7 @@ export const guides: Record<string, string[]> = {
   "local-processing": [
     "What happens when you select a file?",
     "The file picker grants this page access to your selection. HelloPDF reads those bytes into browser memory. A PDF viewer renders a page into a canvas and a download link points to a locally generated result.",
-    "Your browser can still request code, fonts or the English recognition model. In the Network panel, compare the requests before and after selecting a sample file. Close the tab when finished.",
+    "Your browser can still request code, fonts or a recognition model. In the Network panel, compare the requests before and after selecting a sample file. Close the tab when finished.",
     "pdf-viewer",
   ],
   "scan-with-phone": [

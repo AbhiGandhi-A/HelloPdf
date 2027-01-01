@@ -81,7 +81,11 @@ export async function onRequest({ request, env }) {
           q("DELETE FROM checkout_locks WHERE user_id=?", uid),
         ]);
         return Response.redirect(link.href, 303);
-      } catch {
+      } catch (error) {
+        if (error.rejected) {
+          await q("DELETE FROM checkout_locks WHERE user_id=?", uid).run();
+          return response("Checkout declined. Please retry later.", 502);
+        }
         return response(
           "Checkout could not be confirmed. Contact support before retrying.",
           503,
@@ -95,6 +99,20 @@ export async function onRequest({ request, env }) {
     "SELECT t.*,i.id invoice,r.status refund FROM payment_transactions t JOIN subscriptions s ON s.id=t.subscription LEFT JOIN invoices i ON i.transaction_id=t.event_id LEFT JOIN refund_requests r ON r.transaction_id=t.event_id WHERE s.user_id=?",
     uid,
   ).all();
+  const active = sub?.status === "active" && sub.end_at > Date.now() / 1000;
+  if (url.searchParams.has("history")) {
+    if (!active) return response("Active membership required", 403);
+    const out = response(
+      JSON.stringify(results, null, 2),
+      200,
+      "application/json",
+    );
+    out.headers.set(
+      "Content-Disposition",
+      'attachment; filename="payments.json"',
+    );
+    return out;
+  }
   if (url.searchParams.has("receipt")) {
     const row = results.find(
       (t) => t.event_id === url.searchParams.get("receipt"),
@@ -123,12 +141,12 @@ export async function onRequest({ request, env }) {
     '">' +
     title +
     "</button></form>";
-  const valid = sub?.status === "active" && sub.end_at > Date.now() / 1000;
+
   const body =
     '<main class="single"><header><a href="/">HelloPDF</a><span>' +
     e(user.email) +
     '</span><a href="/cdn-cgi/access/logout">Sign out</a></header><h1>My account</h1><section><h2>' +
-    (valid ? "Pro" : "Free") +
+    (active ? "Supporter" : "Free") +
     "</h2>" +
     (sub
       ? "<p>" +
@@ -148,7 +166,7 @@ export async function onRequest({ request, env }) {
         (ongoing
           ? sub.cancel_requested
             ? "Cancellation requested"
-            : valid
+            : active
               ? button("cancel", "Cancel at period end")
               : sub.status === "created"
                 ? '<a href="' + e(sub.checkout_url) + '">Continue checkout</a>'
@@ -156,6 +174,9 @@ export async function onRequest({ request, env }) {
           : button("monthly", "₹99 per month · 12 cycles") +
             button("yearly", "₹799 for one year"))
       : "Checkout disabled") +
+    (active
+      ? '<p><a href="?history">Export payment history (JSON)</a></p>'
+      : "") +
     "</section><h2>Payments</h2>" +
     (results
       .map(

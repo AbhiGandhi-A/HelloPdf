@@ -40,8 +40,9 @@ export function ResponsiveAd({ slot }: { slot: string }) {
         const device = matchMedia("(max-width:760px)").matches
           ? "mobile"
           : "desktop";
-        const match = rows.find(
+        const matches = rows.filter(
           (row) =>
+            row.placement === slot &&
             (page === "/"
               ? row.placement.startsWith("home-") ||
                 (row.placement === "mobile" && device === "mobile")
@@ -59,7 +60,7 @@ export function ResponsiveAd({ slot }: { slot: string }) {
             (row.device === "all" || row.device === device) &&
             /^https:\/\//.test(row.href),
         );
-        set(match?.placement === slot ? match : undefined);
+        set(matches[Math.floor(Math.random() * matches.length)]);
       });
     }
     update();

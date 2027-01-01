@@ -1,5 +1,15 @@
 # Provider research and activation
 
+## Static text campaigns
+
+The placement editor supports approved partner text links after migration 0009. The registry below tracks network-specific integrations. A registry entry does not establish that the provider permits static links. Obtain a written agreement for the exact format and destination first. Google AdSense, Google Ad Manager, Prebid.js, infrastructure-only entries and legacy entries are excluded from this control.
+
+1. Add the partner name and exact authorized destination origin to the Pages variable APPROVED_LINK_PARTNERS. Example using fictional values only: {"Example Partner":["https://offers.example.org"]}. Keep it empty without a verified agreement.
+2. Mark the actual provider approved under Ad networks. Choose the same provider in the placement and campaign editors. Enter the reviewed HTTPS destination, title and dates.
+3. Enable advertising in the dashboard and set SPONSORS_APPROVED and PUBLIC_SPONSORS to true in the runtime and build environments respectively. This endpoint is disabled when ACCOUNT_AUD is configured. Test the result on staging, including consent withdrawal and rejected origins.
+4. Campaigns rotate within matching slots. No network script, payment, click tracking or payout is implied. Use the provider's reports and reconcile finalized revenue with settlement records.
+
+
 Reviewed 2027-01-01. Links lead to first-party sites or eligibility pages. A site listing does not establish acceptance. Approval is a HelloPDF activation requirement for external inventory. Unknown cells need confirmation from a current publisher agreement. Do not use multiple aliases of the same partner. Snigel is part of Publisher Collective. Brid.TV announced its acquisition by TargetVideo. Leave both legacy entries off. Xandr's current publisher path remains unverified.
 
 | Provider | Official site or evidence | Registration | Verification and requirements | Method | Credentials | Implementation | Formats | Payment | Next step |

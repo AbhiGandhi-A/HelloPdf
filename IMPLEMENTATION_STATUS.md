@@ -1,5 +1,11 @@
 # HelloPDF release ledger
 
+## Current local implementation
+
+See README.md for publication, supporter checkout recovery, OCR, Hindi navigation, redaction, import and support alert workflows. Hosted testing, provider approvals, merchant configuration, a tax invoice policy and full localization remain pending. No remote changes were made.
+
+## Historical baseline
+
 Local work only. No deployment is authorized.
 
 - Phase A baseline — COMPLETED AND TESTED. Inspected main at ea73dcb. npm audit found two high and four moderate entries in the SVG optimization dependency chain.

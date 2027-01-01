@@ -28,7 +28,10 @@ export async function razor(env, path, data) {
     },
     body: data ? JSON.stringify(data) : undefined,
   });
-  if (!res.ok) throw Error("Billing service unavailable");
+  if (!res.ok)
+    throw Object.assign(Error("Billing service unavailable"), {
+      rejected: [400, 401, 403, 422].includes(res.status),
+    });
   return res.json();
 }
 export async function validSignature(body, signature, secret) {
@@ -68,6 +71,41 @@ export async function webhook({ env, request }) {
   const db = env.DB,
     stmt = (q, ...args) => db.prepare(q).bind(...args);
   const event = JSON.parse(new TextDecoder().decode(body));
+  if (event.event === "refund.processed") {
+    const refund = event.payload?.refund?.entity;
+    if (
+      !/^pay_[A-Za-z0-9]+$/.test(refund?.payment_id) ||
+      refund.status !== "processed"
+    )
+      return response("Invalid refund", 400);
+    const payment = await stmt(
+      "SELECT amount_minor,currency FROM payment_transactions WHERE event_id=?",
+      refund.payment_id,
+    ).first();
+    if (!payment) return response("Awaiting payment", 503);
+    if (
+      payment.currency !== refund.currency ||
+      payment.amount_minor !== refund.amount
+    )
+      return response("Review partial refund", 409);
+    await db.batch([
+      stmt(
+        "INSERT OR IGNORE INTO payment_webhooks VALUES(?,?,?)",
+        eventId,
+        event.event,
+        event.created_at,
+      ),
+      stmt(
+        "INSERT INTO refund_requests(transaction_id,status) VALUES(?,'processed') ON CONFLICT(transaction_id) DO UPDATE SET status='processed'",
+        refund.payment_id,
+      ),
+      stmt(
+        "UPDATE payment_transactions SET status='refunded' WHERE event_id=?",
+        refund.payment_id,
+      ),
+    ]);
+    return response("Refund recorded");
+  }
   if (!event.event?.startsWith("subscription.")) return response("Ignored");
   const sub = event.payload?.subscription?.entity;
   if (!/^sub_[A-Za-z0-9]+$/.test(sub?.id))

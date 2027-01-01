@@ -94,7 +94,12 @@ add(1, "Split PDF", "Separate a PDF into individual pages or ranges.", 1);
 add(2, "Compress PDF", "Reduce PDF file size while keeping text readable.", 2);
 add(3, "PDF to JPG", "Convert PDF pages into high-quality JPG images.", 3);
 add(3, "JPG to PDF", "Turn one or more JPG images into a PDF.", 4);
-add(4, "Edit PDF", "Add text, images, highlights and drawings to a PDF.", 5);
+add(
+  4,
+  "Edit PDF",
+  "Add text, images, highlights and drawings or redact a rectangle.",
+  5,
+);
 add(1, "Rotate PDF", "Turn PDF pages to the correct orientation.", 6);
 add(4, "Sign PDF", "Draw your signature and place it on a PDF.", 7);
 add(1, "Remove PDF pages", "Delete unwanted pages from your document.", 8);
@@ -160,7 +165,12 @@ add(
   "Check page count, file size and document properties.",
   18,
 );
-add(6, "OCR PDF", "Recognize English text in scanned pages.", 13);
+add(
+  6,
+  "OCR PDF",
+  "Read scans in five languages and export text or a searchable PDF.",
+  13,
+);
 add(6, "Compare PDF text", "Find changes in extracted text line by line.", 10);
 add(
   6,
