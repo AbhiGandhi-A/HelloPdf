@@ -43,10 +43,11 @@ export function ResponsiveAd({ slot }: { slot: string }) {
         const matches = rows.filter(
           (row) =>
             row.placement === slot &&
-            (page === "/"
-              ? row.placement.startsWith("home-") ||
-                (row.placement === "mobile" && device === "mobile")
-              : row.placement.startsWith("guide-")) &&
+            (row.placement === "download" ||
+              (page === "/"
+                ? row.placement.startsWith("home-") ||
+                  (row.placement === "mobile" && device === "mobile")
+                : row.placement.startsWith("guide-"))) &&
             sample < row.allocation &&
             (!row.included ||
               row.included

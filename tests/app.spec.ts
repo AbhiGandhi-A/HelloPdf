@@ -73,6 +73,8 @@ for (const id of [
     expect(await p.locator("[role=alert]").allTextContents()).toEqual([]);
     const wait = p.waitForEvent("download");
     await p.locator("[download]").click();
+    await expect(p.locator(".download-ad")).toBeVisible();
+    await p.locator(".download-ad .primary").click();
     const bytes = fs.readFileSync(await (await wait).path());
     await verifyDownload((await wait).suggestedFilename(), bytes);
     expect(bytes.length).toBeGreaterThan(20 - (id === "pdf-to-text" ? 15 : 0));

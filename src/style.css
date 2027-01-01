@@ -713,6 +713,52 @@ footer div {
   color: var(--fg);
   font-weight: 600;
 }
+.download-ad {
+  width: min(92%, 760px);
+  max-height: 92vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px;
+  background: var(--bg);
+  color: var(--fg);
+  text-align: center;
+}
+.download-ad::backdrop {
+  background: #101725cc;
+  backdrop-filter: blur(3px);
+}
+.download-ad-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+}
+.download-ad-heading button {
+  margin: 0;
+  padding: 6px;
+  border: 0;
+}
+.download-ad .sponsor {
+  width: 100%;
+  min-height: 250px;
+  margin: 18px auto;
+  padding: 24px;
+}
+.download-ad .sponsor a {
+  display: block;
+  padding: 28px 16px;
+  font-size: 18px;
+}
+.download-ad > p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.download-ad > .primary {
+  width: fit-content;
+  margin: 18px auto 0;
+}
 .docsy {
   display: flex;
   align-items: center;
