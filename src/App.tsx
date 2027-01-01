@@ -52,7 +52,6 @@ export function Header({
     const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();
     const onInstall = (e: Event) => {
-      e.preventDefault();
       I(e);
     };
     const onKey = (e: KeyboardEvent) => {
