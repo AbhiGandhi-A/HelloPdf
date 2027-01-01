@@ -9,6 +9,12 @@ import {
   Trash2,
   Timer,
   RotateCcw,
+  Check,
+  FileText,
+  Image as ImageIcon,
+  Lock,
+  LockOpen,
+  ShieldCheck,
 } from "lucide-react";
 import { tools } from "./tools";
 import type { Options } from "./process";
@@ -276,57 +282,158 @@ export default function Workspace({ id }: { id: string }) {
       if (token === job.current) B(false);
     }
   }
-  if (res)
+  if (res) {
+    const isGated = id === "jpg-to-pdf";
+    const isLocked = isGated && !adUnlocked;
+    const totalSeconds = lifetime / 1000;
+    const pct = Math.max(0, Math.min(100, (remaining / totalSeconds) * 100));
+    const timerState =
+      remaining <= 15 ? "critical" : remaining <= 30 ? "warning" : "safe";
+    const fileName = "HelloPDF-" + id + "." + res.ext;
     return (
-      <div className="box">
-        <h2>Result ready</h2>
-        <p>{(res.size / 1000).toFixed(1)} KB</p>
-        {res.note && <pre>{res.note}</pre>}
-        {res.image && <img className="preview" src={res.url} alt="Output" />}
-        {id === "jpg-to-pdf" && (
-          <>
+      <div
+        className="box result-card"
+        data-locked={isLocked ? "true" : "false"}
+      >
+        <div className="result-hero result-anim result-anim-1">
+          <div className="result-badge" aria-hidden="true">
+            <span className="result-badge-ring" />
+            <Check size={28} strokeWidth={2.75} />
+          </div>
+          <h2>Result ready</h2>
+          <p className="result-subtitle">
+            {isLocked
+              ? "Complete the step below to unlock your download."
+              : "Your file is ready and processed locally on your device."}
+          </p>
+        </div>
+
+        <div className="result-file result-anim result-anim-2">
+          <div className="result-file-icon" aria-hidden="true">
+            {res.image ? <ImageIcon size={22} /> : <FileText size={22} />}
+          </div>
+          <div className="result-file-meta">
+            <span className="result-file-name" title={fileName}>
+              {fileName}
+            </span>
+            <span className="result-file-details">
+              <span className="result-ext">{res.ext.toUpperCase()}</span>
+              <span className="result-dot" aria-hidden="true" />
+              <span>{(res.size / 1000).toFixed(1)} KB</span>
+              <span className="result-dot" aria-hidden="true" />
+              <span className="result-local">
+                <ShieldCheck size={13} aria-hidden="true" /> Local only
+              </span>
+            </span>
+          </div>
+        </div>
+
+        {res.note && (
+          <div className="result-note result-anim result-anim-3">
+            <span className="result-section-label">Output summary</span>
+            <pre>{res.note}</pre>
+          </div>
+        )}
+
+        {res.image && (
+          <div className="result-preview result-anim result-anim-3">
+            <img className="preview" src={res.url} alt="Output" />
+          </div>
+        )}
+
+        {isGated && (
+          <div
+            className={
+              "result-ad-gate result-anim result-anim-3" +
+              (adUnlocked ? " unlocked" : "")
+            }
+          >
+            <div className="result-ad-status">
+              {adUnlocked ? (
+                <LockOpen size={14} aria-hidden="true" />
+              ) : (
+                <Lock size={14} aria-hidden="true" />
+              )}
+              <span>
+                {adUnlocked ? "Download unlocked" : "Ad unlock required"}
+              </span>
+            </div>
             <p className="download-ad-note">
               Click the advertisement once to enable Download. Until then,
               Download stays disabled.
             </p>
-            <DownloadAd
-              active
-              onAdClick={() => setAdUnlocked(true)}
-            />
-          </>
+            <DownloadAd active onAdClick={() => setAdUnlocked(true)} />
+          </div>
         )}
-        <a
-          className={"primary" + (!adUnlocked && id === "jpg-to-pdf" ? " disabled" : "")}
-          href={res.url}
-          download={"HelloPDF-" + id + "." + res.ext}
-          aria-disabled={!adUnlocked && id === "jpg-to-pdf"}
-          tabIndex={!adUnlocked && id === "jpg-to-pdf" ? -1 : undefined}
-          onClick={(e) => {
-            if (!adUnlocked && id === "jpg-to-pdf") e.preventDefault();
-          }}
+
+        <div className="result-cta result-anim result-anim-4">
+          <a
+            className={
+              "primary result-download" + (isLocked ? " disabled" : "")
+            }
+            href={res.url}
+            download={fileName}
+            aria-disabled={isLocked}
+            tabIndex={isLocked ? -1 : undefined}
+            onClick={(e) => {
+              if (isLocked) e.preventDefault();
+            }}
+          >
+            {isLocked ? (
+              <Lock size={18} aria-hidden="true" />
+            ) : (
+              <Download size={18} aria-hidden="true" />
+            )}
+            <span>
+              {hi ? "डाउनलोड करें" : "Download"} {res.ext.toUpperCase()}
+            </span>
+          </a>
+        </div>
+
+        <div
+          className={
+            "expiry result-expiry result-anim result-anim-5 " + timerState
+          }
         >
-          <Download size={18} /> {hi ? "डाउनलोड करें" : "Download"}{" "}
-          {res.ext.toUpperCase()}
-        </a>
-        <div className="expiry">
-          <p>
-            <Timer size={17} aria-hidden="true" />
-            Auto-delete in{" "}
-            <strong role="timer">
-              {Math.floor(remaining / 60)}:
-              {String(remaining % 60).padStart(2, "0")}
-            </strong>
-          </p>
-          <p>
+          <div className="result-expiry-top">
+            <p className="result-expiry-label">
+              <Timer size={16} aria-hidden="true" />
+              Auto-delete in{" "}
+              <strong role="timer">
+                {Math.floor(remaining / 60)}:
+                {String(remaining % 60).padStart(2, "0")}
+              </strong>
+            </p>
+            <span className="result-expiry-chip" aria-hidden="true">
+              {remaining <= 15
+                ? "Expiring soon"
+                : remaining <= 30
+                  ? "Almost gone"
+                  : "Active"}
+            </span>
+          </div>
+          <div className="result-progress" aria-hidden="true">
+            <div
+              className="result-progress-fill"
+              style={{ width: pct + "%" }}
+            />
+          </div>
+          <p className="result-expiry-note">
             Download before the timer ends. Deletion clears this tab only. Your
             originals and saved downloads stay on your device.
           </p>
         </div>
-        <div className="result-actions">
-          <button onClick={() => clearResult("")}>
-            <RotateCcw size={16} /> Start over
+
+        <div className="result-actions result-anim result-anim-6">
+          <button
+            type="button"
+            className="result-btn-secondary"
+            onClick={() => clearResult("")}
+          >
+            <RotateCcw size={16} aria-hidden="true" /> Start over
           </button>
           <button
+            type="button"
             className="delete-files"
             onClick={() =>
               clearResult(
@@ -334,11 +441,12 @@ export default function Workspace({ id }: { id: string }) {
               )
             }
           >
-            <Trash2 size={16} /> Delete files
+            <Trash2 size={16} aria-hidden="true" /> Delete files
           </button>
         </div>
       </div>
     );
+  }
   return (
     <form
       hidden={!ready}
