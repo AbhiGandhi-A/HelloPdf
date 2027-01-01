@@ -281,7 +281,7 @@ export default function Workspace({ id }: { id: string }) {
         <p>{(res.size / 1000).toFixed(1)} KB</p>
         {res.note && <pre>{res.note}</pre>}
         {res.image && <img className="preview" src={res.url} alt="Output" />}
-        <DownloadAd active />
+        {id === "jpg-to-pdf" && <DownloadAd active />}
         <a
           className="primary"
           href={res.url}
