@@ -49,7 +49,7 @@ self.addEventListener("fetch", (event) => {
           res.ok &&
           !res.redirected &&
           !req.headers.has("authorization") &&
-          !res.headers.has("vary")?.toLowerCase().includes("cookie") &&
+          !res.headers.get("vary")?.toLowerCase().includes("cookie") &&
           !/private|no-store/.test(res.headers.get("cache-control") || "")
         ) {
           const stored = res.clone();
@@ -57,7 +57,21 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       } catch {
-        return (await cache.match(req)) || Response.error();
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        if (req.mode === "navigate") {
+          return new Response(
+            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>HelloPDF is offline</title></head><body style=\"font-family:system-ui;padding:40px;text-align:center\"><h1>HelloPDF is offline</h1><p>Your network connection is unavailable. Reconnect and try again.</p><button onclick=\"location.reload()\">Try again</button></body></html>",
+            {
+              status: 503,
+              headers: { "Content-Type": "text/html; charset=utf-8" },
+            },
+          );
+        }
+        return new Response("Offline", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        });
       }
     })(),
   );
