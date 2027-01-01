@@ -4,8 +4,16 @@ import Docsy from "../Docsy.astro";
 import { ArticleAd, InlineAd } from "../Ads";
 import Layout from "../Layout.astro";
 import Workspace from "../Workspace";
-import { tools } from "../tools";
+import { tools, groups } from "../tools";
 import { info, guides } from "../info";
+import {
+  ArrowRight,
+  ChevronRight,
+  Clock,
+  Info,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 export function getStaticPaths() {
   return [
     ...tools.map((t) => t.id),
@@ -43,15 +51,53 @@ const warning = [
 ---
 
 <Layout title={title} desc={desc} tool={!!t}>
-  <div class="panel">
-    <a href="/">Home</a> / {title}
-    {t && (
-      <i class={"icon c" + t.color}>
-        <t.Icon />
-      </i>
+  <div class={"panel" + (t ? " tool-page" : "")}>
+    {t ? (
+      <>
+        <nav class="tool-breadcrumb tool-anim tool-anim-1" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <ChevronRight size={14} aria-hidden="true" />
+          <a
+            href={
+              t.group === 1
+                ? "/organize-pdf#tools"
+                : "/?group=" + t.group + "#tools"
+            }
+          >
+            {groups[t.group]}
+          </a>
+          <ChevronRight size={14} aria-hidden="true" />
+          <span aria-current="page">{title}</span>
+        </nav>
+        <div class="tool-hero tool-anim tool-anim-2">
+          <i class={"icon tool-hero-icon c" + t.color} aria-hidden="true">
+            <t.Icon />
+          </i>
+          <h1>{title}</h1>
+          <p class="tool-desc">{desc}</p>
+          <div class="tool-chips">
+            <span>
+              <ShieldCheck size={14} aria-hidden="true" />
+              Local in browser
+            </span>
+            <span>
+              <Zap size={14} aria-hidden="true" />
+              Free · No sign-up
+            </span>
+            <span>
+              <Clock size={14} aria-hidden="true" />
+              Auto-clears in 2 min
+            </span>
+          </div>
+        </div>
+      </>
+    ) : (
+      <>
+        <a href="/">Home</a> / {title}
+        <h1>{title}</h1>
+        <p>{desc}</p>
+      </>
     )}
-    <h1>{title}</h1>
-    <p>{desc}</p>
     {topic >= 0 &&
       (import.meta.env.PUBLIC_CONTACT === "true" ? (
         <a class="primary" href={"/api/contact?topic=" + topic}>
@@ -78,8 +124,13 @@ const warning = [
     )}
     {t ? (
       <>
-        <p>{warning}</p>
-        <Workspace id={id} client:load />
+        <div class="tool-warning tool-anim tool-anim-3" role="note">
+          <Info size={16} aria-hidden="true" />
+          <span>{warning}</span>
+        </div>
+        <div class="tool-workspace-wrap tool-anim tool-anim-4">
+          <Workspace id={id} client:load />
+        </div>
       </>
     ) : (
       guides[id] && (
@@ -95,33 +146,55 @@ const warning = [
     )}
   </div>
   {t && (
-    <section class="copy">
-      <h2>Using {title}</h2>
-      <p>
-        {["signature-creator", "qr-code-generator"].includes(id)
-          ? "Enter your content."
-          : "Choose a local file or drop it into the selection area."}{" "}
-        {example(id, title)}{" "}
-        {id !== "pdf-viewer" &&
-          "Select " + title + " and review the result before saving."}
-      </p>
-      <details>
-        <summary>Where are files processed?</summary>Your browser handles the
-        work on this device. Closing the tab ends the session.
-      </details>
-      <details>
-        <summary>What should I check?</summary>
-        {warning}
-      </details>
-      <h2>Related tools</h2>
-      {tools
-        .filter((x) => x.group === t.group && x !== t)
-        .slice(0, 4)
-        .map((x) => (
-          <p>
-            <a href={"/" + x.id}>{x.name}</a>
-          </p>
-        ))}
+    <section class="copy tool-copy tool-anim tool-anim-5">
+      <div class="tool-guide-card">
+        <h2>Using {title}</h2>
+        <p>
+          {["signature-creator", "qr-code-generator"].includes(id)
+            ? "Enter your content."
+            : "Choose a local file or drop it into the selection area."}{" "}
+          {example(id, title)}{" "}
+          {id !== "pdf-viewer" &&
+            "Select " + title + " and review the result before saving."}
+        </p>
+        <div class="tool-faq">
+          <details>
+            <summary>Where are files processed?</summary>
+            <p>
+              Your browser handles the work on this device. Closing the tab ends
+              the session.
+            </p>
+          </details>
+          <details>
+            <summary>What should I check?</summary>
+            <p>{warning}</p>
+          </details>
+        </div>
+      </div>
+      <div class="tool-related">
+        <h2>Related tools</h2>
+        <div class="tool-related-grid">
+          {tools
+            .filter((x) => x.group === t.group && x !== t)
+            .slice(0, 4)
+            .map((x) => (
+              <a class="tool-related-card" href={"/" + x.id}>
+                <i class={"icon c" + x.color} aria-hidden="true">
+                  <x.Icon />
+                </i>
+                <div class="tool-related-body">
+                  <strong>{x.name}</strong>
+                  <span>{x.desc}</span>
+                </div>
+                <ArrowRight
+                  size={16}
+                  className="tool-related-arrow"
+                  aria-hidden="true"
+                />
+              </a>
+            ))}
+        </div>
+      </div>
     </section>
   )}
 </Layout>

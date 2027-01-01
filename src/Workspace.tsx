@@ -15,6 +15,8 @@ import {
   Lock,
   LockOpen,
   ShieldCheck,
+  Info,
+  Eraser,
 } from "lucide-react";
 import { tools } from "./tools";
 import type { Options } from "./process";
@@ -89,9 +91,20 @@ export default function Workspace({ id }: { id: string }) {
     [notice, setNotice] = useState(""),
     [mode, M] = useState(id === "sign-pdf" ? "Signature" : "Text"),
     [page, A] = useState(1),
-    [adUnlocked, setAdUnlocked] = useState(false);
+    [adUnlocked, setAdUnlocked] = useState(false),
+    [dragOver, setDragOver] = useState(false);
   const hi = useHindi();
-  const unlockDownload = useCallback(() => setAdUnlocked(true), []);
+  const unlockDownload = useCallback(() => {
+    sessionStorage.setItem("hellopdf-ad-unlocked", "true");
+    setAdUnlocked(true);
+  }, []);
+  useEffect(() => {
+    if (
+      id === "jpg-to-pdf" &&
+      sessionStorage.getItem("hellopdf-ad-unlocked") === "true"
+    )
+      setAdUnlocked(true);
+  }, [id]);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const job = useRef(0),
@@ -238,6 +251,7 @@ export default function Workspace({ id }: { id: string }) {
     }
     const token = ++job.current;
     setAdUnlocked(false);
+    sessionStorage.removeItem("hellopdf-ad-unlocked");
     B(true);
     P(0);
     try {
@@ -451,7 +465,7 @@ export default function Workspace({ id }: { id: string }) {
   return (
     <form
       hidden={!ready}
-      className="box"
+      className={"box workspace-card" + (busy ? " is-busy" : "")}
       onSubmit={process}
       onChange={() => setNotice("")}
     >
@@ -463,20 +477,41 @@ export default function Workspace({ id }: { id: string }) {
       <fieldset disabled={busy}>
         {!none && (
           <label
-            className="drop"
-            onDragOver={(e) => e.preventDefault()}
+            className={"drop" + (dragOver ? " drag-over" : "")}
+            onDragEnter={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+                setDragOver(false);
+            }}
             onDrop={(e) => {
               e.preventDefault();
+              setDragOver(false);
               add(e.dataTransfer.files);
             }}
           >
-            <UploadCloud size={40} />
-            <span className="primary">
+            <span className="drop-icon" aria-hidden="true">
+              <UploadCloud size={34} strokeWidth={1.85} />
+            </span>
+            <span className="primary drop-btn">
               {hi ? "चुनें" : "Select"}{" "}
               {pdf ? "PDF" : inputImage ? "image" : "file"}
               {multi ? "s" : ""}
             </span>
-            or drop here · 50 MB total
+            <span className="drop-hint">or drop here · 50 MB total</span>
+            <span className="drop-formats">
+              {pdf
+                ? "PDF files"
+                : inputImage
+                  ? "JPG · PNG · WebP · BMP"
+                  : "Any supported file"}
+            </span>
             <input
               className="sr-only"
               type="file"
@@ -495,36 +530,60 @@ export default function Workspace({ id }: { id: string }) {
             />
           </label>
         )}
-        {files.map((file, i) => (
-          <div className="row" key={i}>
-            <span>
-              {file.name} · {(file.size / 1000).toFixed(1)} KB
-            </span>
-            {i > 0 && (
-              <button
-                aria-label="Move up"
-                type="button"
-                onClick={() => {
-                  let a = [...files];
-                  a.splice(i, 1);
-                  a.splice(i - 1, 0, file);
-                  F(a);
-                }}
-              >
-                <ArrowUp />
-              </button>
-            )}
-            <button
-              aria-label="Remove"
-              type="button"
-              onClick={() => F(files.filter((_, j) => i !== j))}
-            >
-              <X />
-            </button>
+        {files.length > 0 && (
+          <div className="ws-file-list">
+            <div className="ws-list-header">
+              <span>
+                {files.length} file{files.length > 1 ? "s" : ""} selected
+              </span>
+              <span>
+                {(
+                  files.reduce((sum, f) => sum + f.size, 0) / 1000
+                ).toFixed(1)}{" "}
+                KB total
+              </span>
+            </div>
+            {files.map((file, i) => (
+              <div className="row" key={i}>
+                <span className="ws-row-icon" aria-hidden="true">
+                  {inputImage ? (
+                    <ImageIcon size={17} />
+                  ) : (
+                    <FileText size={17} />
+                  )}
+                </span>
+                <span className="ws-row-name">
+                  {file.name} · {(file.size / 1000).toFixed(1)} KB
+                </span>
+                {i > 0 && (
+                  <button
+                    className="ws-row-btn"
+                    aria-label="Move up"
+                    type="button"
+                    onClick={() => {
+                      let a = [...files];
+                      a.splice(i, 1);
+                      a.splice(i - 1, 0, file);
+                      F(a);
+                    }}
+                  >
+                    <ArrowUp size={16} />
+                  </button>
+                )}
+                <button
+                  className="ws-row-btn ws-row-remove"
+                  aria-label="Remove"
+                  type="button"
+                  onClick={() => F(files.filter((_, j) => i !== j))}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
         {files.length > 0 && (pdf || inputImage) && (
-          <>
+          <div className="ws-preview">
             {files.length > 1 && (
               <label>
                 Preview file
@@ -555,7 +614,7 @@ export default function Workspace({ id }: { id: string }) {
                 />
               </label>
             )}
-          </>
+          </div>
         )}
         {is("text-to-pdf") && (
           <p>
@@ -698,7 +757,7 @@ export default function Workspace({ id }: { id: string }) {
           </>
         )}
         {draw && (
-          <>
+          <div className="ws-canvas-wrap">
             <canvas
               width="720"
               height="240"
@@ -728,30 +787,38 @@ export default function Workspace({ id }: { id: string }) {
             />
             <button
               type="button"
+              className="ws-clear-btn"
               onClick={() => {
                 ink.current!.width = 720;
                 drawn.current = false;
               }}
             >
-              Clear drawing
+              <Eraser size={15} aria-hidden="true" /> Clear drawing
             </button>
-          </>
+          </div>
         )}
         {!busy && !is("pdf-viewer") && (
-          <>
+          <div className="ws-submit">
             <button className="primary">{hi ? hindi[id] : t.name}</button>
-            <p>
+            <p className="ws-submit-note">
               Download your result within 2 minutes before it clears
               automatically.
             </p>
-          </>
+          </div>
         )}
       </fieldset>
       {busy && (
-        <>
+        <div className="ws-busy">
+          <p className="ws-busy-label">
+            <span className="ws-pulse-dot" aria-hidden="true" />
+            {progress > 0
+              ? `Processing… ${Math.round(progress * 100)}%`
+              : "Processing locally…"}
+          </p>
           <progress value={progress || undefined} max="1" />
           <button
             type="button"
+            className="ws-cancel-btn"
             onClick={() => {
               job.current++;
               B(false);
@@ -762,9 +829,14 @@ export default function Workspace({ id }: { id: string }) {
           >
             {hi ? "रद्द करें" : "Cancel"}
           </button>
-        </>
+        </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="ws-error">
+          <Info size={16} aria-hidden="true" />
+          <span>{error}</span>
+        </p>
+      )}
     </form>
   );
 }
