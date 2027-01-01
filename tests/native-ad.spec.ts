@@ -116,7 +116,45 @@ test("empty and blocked ad responses release their space", async ({ page }) => {
   await expect(page.locator("#native-placement")).toBeHidden({
     timeout: 15000,
   });
+  await page.locator("#bottom-banner").scrollIntoViewIfNeeded();
   await expect(page.locator("#bottom-banner")).toBeHidden({ timeout: 15000 });
   await page.evaluate(() => window.dispatchEvent(new Event("preferences")));
   await expect(page.locator("#native-placement [data-size]")).toHaveCount(0);
+});
+test("footer still loads after browsing the tool grid past the empty-slot timeout", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  let requests = 0;
+  await page.route("https://bauval.org/**", (route) => {
+    if (route.request().url().includes("/21/"))
+      return route.fulfill({ contentType: "text/javascript", body: "" });
+    requests++;
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: `{
+    const banner=document.createElement("iframe");
+    banner.width=window.atOptions.width;
+    banner.height=window.atOptions.height;
+    banner.srcdoc="<p>Footer creative</p>";
+    document.currentScript.after(banner);
+  }`,
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Allow personalized ads" }).click();
+  const footer = page.locator("#bottom-banner");
+  await expect(footer.locator("[data-size]")).toHaveAttribute(
+    "data-size",
+    "728x90",
+  );
+  await expect(page.locator("#native-placement")).toBeHidden({
+    timeout: 15000,
+  });
+  expect(requests).toBe(0);
+  await footer.scrollIntoViewIfNeeded();
+  await expect(
+    footer.locator("iframe").contentFrame().getByText("Footer creative"),
+  ).toBeVisible();
+  expect(requests).toBe(1);
 });

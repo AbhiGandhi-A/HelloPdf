@@ -29,11 +29,31 @@ export function setupBanners() {
   let started = false;
   // Fixed banners share the provider's global atOptions. Finish each loader before assigning the next.
   let pending = Promise.resolve();
+  const waiting = new Map<Element, () => void>();
+  const observer =
+    typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              const start = waiting.get(entry.target);
+              waiting.delete(entry.target);
+              observer?.unobserve(entry.target);
+              start?.();
+            }
+          },
+          { rootMargin: "240px 0px" },
+        );
   function show(slot: HTMLElement, size: string | null) {
     if (size && empty.has(size)) size = null;
     const old = slot.querySelector<HTMLElement>("[data-size]");
     if (old && old.dataset.size === size) return;
-    old?.remove();
+    if (old) {
+      observer?.unobserve(old);
+      waiting.delete(old);
+      old.remove();
+    }
     slot.hidden = !size;
     if (!size) return;
     const mount = document.createElement("div");
@@ -96,7 +116,17 @@ export function setupBanners() {
         mount.prepend(script);
       });
     if (size === "native") void load();
-    else pending = pending.then(load);
+    else {
+      // Defer fixed banners until visitors approach them. Their no-fill timer
+      // must not expire while the visitor is still browsing the tool grid.
+      const start = () => {
+        pending = pending.then(load);
+      };
+      if (observer) {
+        waiting.set(mount, start);
+        observer.observe(mount);
+      } else start();
+    }
   }
   function sync() {
     if (!allowed()) {
