@@ -73,3 +73,26 @@ test("responsive banners use isolated options and unload on withdrawal", async (
   await page.locator('[data-choice="reject"]').click();
   await expect(page.locator('iframe[src^="/native-ad/"]')).toHaveCount(0);
 });
+test("first visit offers a homepage ad choice and remembers rejection", async ({
+  page,
+}) => {
+  await page.route("https://bauval.org/**", (r) =>
+    r.fulfill({ contentType: "text/javascript", body: "" }),
+  );
+  await page.goto("/");
+  await expect(page.locator("#ad-choice")).toBeVisible();
+  await page.getByRole("button", { name: "Decline ads" }).click();
+  await page.reload();
+  await expect(page.locator("#ad-choice")).toBeHidden();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByRole("button", { name: "Allow personalized ads" }).click();
+  await expect(page.locator("#native-placement iframe")).toHaveCount(1);
+  await expect(page.locator("#ad-choice")).toBeHidden();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage["hellopdf-consent"]).analytics,
+    ),
+  ).toBe(false);
+});

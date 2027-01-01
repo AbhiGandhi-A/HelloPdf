@@ -49,7 +49,40 @@ export function setupConsent() {
     const current = preferences();
     for (const k of options) checkbox(k).checked = current[k];
     sync();
+    if (notice) notice.hidden = true;
     dialog.showModal();
+  }
+  const notice = document.getElementById("ad-choice");
+  if (notice) {
+    const syncNotice = () => {
+      notice.hidden = Boolean(
+        preferences().version ||
+        dialog.open ||
+        (navigator as Navigator & { globalPrivacyControl?: boolean })
+          .globalPrivacyControl,
+      );
+    };
+    for (const button of notice.querySelectorAll<HTMLButtonElement>(
+      "[data-ads]",
+    )) {
+      button.onclick = () => {
+        const allow = button.dataset.ads === "yes";
+        localStorage.setItem(
+          "hellopdf-consent",
+          JSON.stringify({
+            ...preferences(),
+            advertising: allow,
+            personalized: allow,
+            version,
+          }),
+        );
+        window.dispatchEvent(new Event("preferences"));
+      };
+    }
+    window.addEventListener("preferences", syncNotice);
+    window.addEventListener("pageshow", syncNotice);
+    dialog.addEventListener("close", syncNotice);
+    syncNotice();
   }
   document.getElementById("cookies")!.onclick = open;
   checkbox("advertising").onchange = sync;
