@@ -53,12 +53,13 @@ if (headers.split("\n").some((line) => line.length > 1900))
 // The homepage has its own meta policy allowing the consent-gated ad host.
 if (process.env.PUBLIC_ADSTERRA !== "false") {
   const home = read("dist/index.html");
-  const policy = home.replace(
-    "script-src 'self' 'unsafe-inline'",
-    "script-src 'self' " + [...inline].join(" "),
-  );
-  if (policy === home) throw Error("Missing homepage policy");
-  writeFileSync("dist/index.html", policy);
+  if (
+    !home.includes(
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://bauval.org",
+    )
+  )
+    throw Error("Missing homepage provider policy");
+  writeFileSync("dist/index.html", home);
   headers += "\n/\n  ! Content-Security-Policy\n";
 }
 writeFileSync("dist/_headers", headers);
