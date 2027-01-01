@@ -48,7 +48,8 @@ export function DownloadAd({
     setMessage("");
     const slot = mount.current;
     const timer = window.setTimeout(() => {
-      if (!slot.isConnected || !slot.closest("dialog")?.open) return;
+      const dialog = slot.closest("dialog");
+      if (!slot.isConnected || (dialog && !dialog.open)) return;
       slot.replaceChildren();
       const script = document.createElement("script");
       script.dataset.cfasync = "false";
