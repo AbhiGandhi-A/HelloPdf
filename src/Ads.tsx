@@ -31,20 +31,38 @@ export function DownloadAd({
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!active || !mount.current) return;
-    let adFocused = false;
+    let adFocused = false,
+      adEngaged = false;
     const focus = () => {
       adFocused = true;
     };
+    const engage = () => {
+      adEngaged = true;
+    };
     const blur = () => {
-      if (!adFocused) return;
+      const iframe = slot.querySelector("iframe");
+      if (!adFocused && !adEngaged && document.activeElement !== iframe) return;
       onAdClick();
       adFocused = false;
     };
+    const visibility = () => {
+      if (document.visibilityState === "hidden") blur();
+    };
+    const pageHide = () => {
+      const iframe = slot.querySelector("iframe");
+      if (adFocused || adEngaged || document.activeElement === iframe)
+        sessionStorage.setItem("hellopdf-ad-unlocked", "true");
+    };
     const slot = mount.current;
     window.addEventListener("blur", blur);
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", pageHide);
     const attach = () => {
-      for (const iframe of slot.querySelectorAll("iframe"))
+      for (const iframe of slot.querySelectorAll("iframe")) {
         iframe.addEventListener("focus", focus);
+        iframe.addEventListener("mouseenter", engage);
+        iframe.addEventListener("pointerenter", engage);
+      }
     };
     attach();
     const observer = new MutationObserver(attach);
@@ -85,9 +103,14 @@ export function DownloadAd({
     return () => {
       clearTimeout(timer);
       window.removeEventListener("blur", blur);
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", pageHide);
       observer.disconnect();
-      for (const iframe of slot.querySelectorAll("iframe"))
+      for (const iframe of slot.querySelectorAll("iframe")) {
         iframe.removeEventListener("focus", focus);
+        iframe.removeEventListener("mouseenter", engage);
+        iframe.removeEventListener("pointerenter", engage);
+      }
       if (slot.isConnected) slot.replaceChildren();
     };
   }, [active, onAdClick]);
