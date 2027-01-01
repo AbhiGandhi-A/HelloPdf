@@ -72,7 +72,15 @@ export function Header({
             All Tools <ChevronDown size={15} />
           </button>
           {[1, 3, 4, 5].map((i) => (
-            <a key={i} onClick={() => M("")} href={"/?group=" + i + "#tools"}>
+            <a
+              key={i}
+              onClick={() => M("")}
+              href={
+                i === 1
+                  ? "/organize-pdf#tools"
+                  : "/?group=" + i + "#tools"
+              }
+            >
               {groups[i]}
               {i !== 5 && " PDF"}
             </a>
@@ -119,7 +127,14 @@ export function Header({
           <div className="popover mega">
             {groups.map((g, i) => (
               <div key={g}>
-                <a onClick={() => M("")} href={"/?group=" + i + "#tools"}>
+                <a
+                  onClick={() => M("")}
+                  href={
+                    i === 1
+                      ? "/organize-pdf#tools"
+                      : "/?group=" + i + "#tools"
+                  }
+                >
                   <strong>{g}</strong>
                 </a>
                 {tools
@@ -157,9 +172,9 @@ export function Header({
     </header>
   );
 }
-export function Home() {
+export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
   const [q, Q] = useState(""),
-    [g, G] = useState(0),
+    [g, G] = useState(initialGroup),
     [fav, F] = useState<string[]>([]),
     [recent, R] = useState<string[]>([]),
     [usage, setUsage] = useState<Record<string, number>>({});
@@ -167,14 +182,15 @@ export function Home() {
     F(JSON.parse(localStorage.favorites || "[]"));
     R(JSON.parse(localStorage.recent || "[]"));
     setUsage(JSON.parse(localStorage.usage || "{}"));
-    G(Number(new URLSearchParams(location.search).get("group")) || 0);
+    const group = new URLSearchParams(location.search).get("group");
+    G(group === null ? initialGroup : Number(group) || 0);
     window.addEventListener("keydown", (e) => {
       if (e.key === "/" && document.activeElement?.tagName !== "INPUT") {
         e.preventDefault();
         document.querySelector("input")?.focus();
       }
     });
-  }, []);
+  }, [initialGroup]);
   let list = tools.filter(
     (t) =>
       (!g ||

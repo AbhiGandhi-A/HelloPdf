@@ -7,6 +7,7 @@ export function GET({ site }: { site: URL }) {
     '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
       [
         "",
+        "organize-pdf",
         ...tools.map((t) => t.id),
         ...Object.keys(info),
         ...Object.keys(guides),
