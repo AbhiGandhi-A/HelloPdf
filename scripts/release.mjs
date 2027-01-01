@@ -2,9 +2,8 @@ import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 const read = (path) => readFileSync(path, "utf8");
 const inline = new Set();
-const pages = readdirSync("dist", { recursive: true }).filter(
-  (f) =>
-    f.endsWith(".html") && f.replaceAll("\\", "/") !== "native-ad/index.html",
+const pages = readdirSync("dist", { recursive: true }).filter((f) =>
+  f.endsWith(".html"),
 );
 const titles = new Set();
 for (const page of pages) {
@@ -51,6 +50,17 @@ if (process.env.PUBLIC_CF_BEACON) {
 }
 if (headers.split("\n").some((line) => line.length > 1900))
   throw Error("Check response header length");
+// The homepage has its own meta policy allowing the consent-gated ad host.
+if (process.env.PUBLIC_ADSTERRA !== "false") {
+  const home = read("dist/index.html");
+  const policy = home.replace(
+    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' " + [...inline].join(" "),
+  );
+  if (policy === home) throw Error("Missing homepage policy");
+  writeFileSync("dist/index.html", policy);
+  headers += "\n/\n  ! Content-Security-Policy\n";
+}
 writeFileSync("dist/_headers", headers);
 const licenses = [];
 for (const [path, pkg] of Object.entries(

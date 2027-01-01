@@ -12,7 +12,7 @@ import { guides } from "../info";
 >
   {import.meta.env.PUBLIC_ADSTERRA !== "false" && (
     <aside id="ad-choice" aria-label="Advertising preferences" hidden>
-      <span>Allow personalized ads from Adsterra on this homepage? Adsterra may receive your IP address and browser information.</span>
+      <span>Allow personalized ads from Adsterra on this homepage? Adsterra scripts run on this page and can access browser storage, your IP address and browser information.</span>
       <button type="button" data-ads="no">Decline ads</button>
       <button type="button" data-ads="yes">Allow personalized ads</button>
     </aside>
@@ -29,7 +29,7 @@ import { guides } from "../info";
     #ad-choice button { color:inherit; border:1px solid currentColor; padding:8px 12px; border-radius:8px; }
 
     #native-placement { max-width: 1100px; margin: 2rem auto; padding: 0 16px; text-align: center; }
-    #native-placement :global(iframe) { display:block; width:100%; border:0; margin-top:8px; }
+    #native-placement :global(iframe) { display:block; max-width:100%; border:0; margin-top:8px; }
     .reading { position: relative; }
     #side-banner, #bottom-banner { text-align:center; }
     #side-banner { position:absolute; top:0; left:calc(50% + 424px); width:160px; }

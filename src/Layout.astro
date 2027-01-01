@@ -24,7 +24,9 @@ const json = (value: unknown) =>
     ) : (
       <meta
         http-equiv="Content-Security-Policy"
-        content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self' blob:; worker-src 'self' blob:"
+        content={slug === "" && import.meta.env.PUBLIC_ADSTERRA !== "false"
+          ? "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://bauval.org; connect-src 'self' blob: https://bauval.org; frame-src https:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:"
+          : "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self' blob:; worker-src 'self' blob:"}
       />
     )}
     <meta name="viewport" content="width=device-width,initial-scale=1" />

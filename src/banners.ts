@@ -1,44 +1,118 @@
 import { preferences } from "./consent";
 
+const keys: Record<string, string> = {
+  "728x90": "61b3fa872911145300b0ee3d8f11e9a1",
+  "160x600": "a7bf88a9136a0b661afd4a7de4947094",
+  "468x60": "fa66bcbebaa23294f9d916fccc56ca3e",
+  "300x250": "2907b7b4abdab55a5db9a3f63d287e2b",
+  "160x300": "8d2eb58e6ac25de7e5ad5db284313a36",
+  "320x50": "ed38d9a83be2a9d793ef3c49cae509bd",
+};
+const nativeKey = "a8898932e956035d7109aa901898ee08";
+function allowed() {
+  const p = preferences();
+  return (
+    p.advertising &&
+    p.personalized &&
+    !(navigator as Navigator & { globalPrivacyControl?: boolean })
+      .globalPrivacyControl
+  );
+}
+
 export function setupBanners() {
   const native = document.getElementById("native-placement");
   const side = document.getElementById("side-banner");
   const bottom = document.getElementById("bottom-banner");
-  if (!native || !side || !bottom) return;
-
+  if (!native || !side || !bottom || location.pathname !== "/") return;
+  const slots = [native, side, bottom];
   const empty = new Set<string>();
+  let started = false;
+  // Fixed banners share the provider's global atOptions. Finish each loader before assigning the next.
+  let pending = Promise.resolve();
   function show(slot: HTMLElement, size: string | null) {
     if (size && empty.has(size)) size = null;
-    const old = slot.querySelector("iframe");
+    const old = slot.querySelector<HTMLElement>("[data-size]");
     if (old && old.dataset.size === size) return;
     old?.remove();
     slot.hidden = !size;
     if (!size) return;
-    const frame = document.createElement("iframe");
-    frame.dataset.size = size;
-    frame.title =
-      "Adsterra " + (size === "native" ? "Native Banner" : size + " Banner");
-    frame.sandbox.add("allow-scripts", "allow-popups");
-    frame.referrerPolicy = "origin";
-    frame.loading = "lazy";
-    if (size === "native") frame.height = "280";
-    else [frame.width, frame.height] = size.split("x");
-    frame.src = "/native-ad/" + (size === "native" ? "" : "?size=" + size);
-    slot.append(frame);
+    const mount = document.createElement("div");
+    mount.dataset.size = size;
+    if (size !== "native") mount.style.minHeight = size.split("x")[1] + "px";
+    slot.append(mount);
+    const load = () =>
+      new Promise<void>((resolve) => {
+        if (!mount.isConnected || !allowed()) {
+          resolve();
+          return;
+        }
+        const script = document.createElement("script");
+        script.dataset.cfasync = "false";
+        script.referrerPolicy = "origin";
+        const isNative = size === "native";
+        const key = isNative ? nativeKey : keys[size];
+        script.src = "https://bauval.org/" + (isNative ? "21/" : "22/") + key;
+        if (isNative) {
+          script.async = true;
+          script.fetchPriority = "high";
+          const container = document.createElement("div");
+          container.id = "container-" + key;
+          mount.append(container);
+        } else {
+          const [width, height] = size.split("x").map(Number);
+          Object.assign(window, {
+            atOptions: { key, format: "iframe", width, height, params: {} },
+          });
+          script.async = false;
+        }
+        function collapse() {
+          if (!mount.isConnected) return;
+          empty.add(size!);
+          mount.remove();
+          slot.hidden = true;
+        }
+        const timeout = window.setTimeout(() => {
+          resolve();
+          if (!mount.isConnected) return;
+          const media = [
+            ...mount.querySelectorAll("iframe,img,video,canvas,svg,a"),
+          ].some((el) => {
+            const box = el.getBoundingClientRect();
+            return (
+              box.width > 10 &&
+              box.height > 10 &&
+              (!(el instanceof HTMLImageElement) || el.naturalWidth > 0)
+            );
+          });
+          if (!media && !mount.innerText.trim()) collapse();
+        }, 8000);
+        script.onload = () => resolve();
+        script.onerror = () => {
+          clearTimeout(timeout);
+          collapse();
+          resolve();
+        };
+        started = true;
+        mount.prepend(script);
+      });
+    if (size === "native") void load();
+    else pending = pending.then(load);
   }
-  const sync = () => {
-    const consent = preferences();
-    const gpc = (navigator as Navigator & { globalPrivacyControl?: boolean })
-      .globalPrivacyControl;
-    const allowed = consent.advertising && consent.personalized && !gpc;
-    const width = allowed ? document.documentElement.clientWidth : 0;
-    show(native, allowed ? "native" : null);
+  function sync() {
+    if (!allowed()) {
+      for (const slot of slots) show(slot, null);
+      // Removing a script cannot undo its listeners or timers.
+      if (started) location.reload();
+      return;
+    }
+    const width = document.documentElement.clientWidth;
+    show(native!, "native");
     show(
-      side,
+      side!,
       width >= 1200 ? (innerHeight >= 760 ? "160x600" : "160x300") : null,
     );
     show(
-      bottom,
+      bottom!,
       width >= 760
         ? "728x90"
         : width >= 500
@@ -49,30 +123,7 @@ export function setupBanners() {
               ? "300x250"
               : null,
     );
-  };
-  window.addEventListener("message", (event) => {
-    if (event.data?.type === "hellopdf-ad-empty") {
-      for (const slot of [native, side, bottom]) {
-        const banner = slot.querySelector("iframe");
-        if (banner && event.source === banner.contentWindow) {
-          empty.add(banner.dataset.size!);
-          show(slot, null);
-          return;
-        }
-      }
-      return;
-    }
-    const frame = native.querySelector("iframe");
-    if (
-      !frame ||
-      event.source !== frame.contentWindow ||
-      !Number.isFinite(event.data?.nativeHeight)
-    )
-      return;
-    frame.height = String(
-      Math.max(80, Math.min(1200, event.data.nativeHeight)),
-    );
-  });
+  }
   window.addEventListener("preferences", sync);
   window.addEventListener("pageshow", sync);
   let timer: number;
