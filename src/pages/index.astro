@@ -4,6 +4,12 @@ import { FooterAd } from "../Ads";
 import Layout from "../Layout.astro";
 import { Home } from "../App";
 import { guides } from "../info";
+import {
+  ArrowRight,
+  BookOpen,
+  Layers,
+  Shield,
+} from "lucide-react";
 ---
 
 <Layout
@@ -24,9 +30,36 @@ import { guides } from "../info";
     </aside>
   )}
   <style>
-    #ad-choice:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; padding:16px 5%; font-size:14px; }
-    #ad-choice span { max-width:560px; }
-    #ad-choice button { color:inherit; border:1px solid currentColor; padding:8px 12px; border-radius:8px; }
+    #ad-choice:not([hidden]) {
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:center;
+      gap:12px;
+      padding:12px 5%;
+      font-size:13.5px;
+      background:var(--light);
+      border-bottom:1px solid var(--line);
+      color:var(--muted);
+    }
+    #ad-choice span { max-width:600px; line-height:1.45; }
+    #ad-choice button {
+      color:var(--fg);
+      background:var(--bg);
+      border:1px solid var(--line);
+      padding:7px 14px;
+      border-radius:10px;
+      font-size:13px;
+      font-weight:580;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+    }
+    #ad-choice button:hover { transform: translateY(-1px); border-color: var(--muted); }
+    #ad-choice button[data-ads="yes"] {
+      background: var(--red);
+      border-color: var(--red);
+      color: white;
+    }
+    #ad-choice button[data-ads="yes"]:hover { background: #dc3139; border-color: #dc3139; }
 
     #native-placement { max-width: 1100px; margin: 2rem auto; padding: 0 16px; text-align: center; }
     #native-placement :global(iframe) { display:block; max-width:100%; border:0; margin-top:8px; }
@@ -41,34 +74,62 @@ import { guides } from "../info";
     setupBanners();
   </script>
   <div class="reading">
-  <section class="copy">
-    <h2>Why choose HelloPDF?</h2>
-    <p>
-      Keep documents on your device. Use the tools for free without an account,
-      and star the ones you want to find quickly next time.
-    </p>
-    <h2>How it works</h2>
-    <p>
-      Choose a tool, select your files and adjust the settings. Check your
-      result before saving it to your device.
-    </p>
-    <Docsy />
-    <h2>Latest guides</h2>
-    {Object.entries(guides).map(([id, [title]]) => (
-      <p>
-        <a href={"/" + id}>{title}</a>
-      </p>
-    ))}
-    <h2>Frequently asked questions</h2>
-    <details>
-      <summary>Are my documents uploaded?</summary>No. Your browser reads and
-      processes them locally.
-    </details>
-    <details>
-      <summary>Can I prepare an application on my phone?</summary>Yes. Try
-      Signature resizer and Image compressor. Verify your portal’s requirements
-      before submitting.
-    </details>
+  <section class="copy home-copy">
+    <div class="home-highlights">
+      <div class="home-feature-card">
+        <span class="home-feature-icon" aria-hidden="true">
+          <Shield size={22} />
+        </span>
+        <h2>Why choose HelloPDF?</h2>
+        <p>
+          Keep documents on your device. Use the tools for free without an
+          account, and star the ones you want to find quickly next time.
+        </p>
+      </div>
+      <div class="home-feature-card">
+        <span class="home-feature-icon is-blue" aria-hidden="true">
+          <Layers size={22} />
+        </span>
+        <h2>How it works</h2>
+        <p>
+          Choose a tool, select your files and adjust the settings. Check your
+          result before saving it to your device.
+        </p>
+      </div>
+    </div>
+    <div class="home-docsy">
+      <Docsy />
+    </div>
+    <div class="home-guides">
+      <h2>Latest guides</h2>
+      <div class="home-guides-grid">
+        {Object.entries(guides).map(([id, [title]]) => (
+          <a class="home-guide-card" href={"/" + id}>
+            <span class="home-guide-icon" aria-hidden="true">
+              <BookOpen size={18} />
+            </span>
+            <span class="home-guide-title">{title}</span>
+            <ArrowRight size={15} className="home-guide-arrow" aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    </div>
+    <div class="home-faq-card">
+      <h2>Frequently asked questions</h2>
+      <div class="tool-faq">
+        <details>
+          <summary>Are my documents uploaded?</summary>
+          <p>No. Your browser reads and processes them locally.</p>
+        </details>
+        <details>
+          <summary>Can I prepare an application on my phone?</summary>
+          <p>
+            Yes. Try Signature resizer and Image compressor. Verify your
+            portal’s requirements before submitting.
+          </p>
+        </details>
+      </div>
+    </div>
   </section>
   {import.meta.env.PUBLIC_ADSTERRA !== "false" && (
     <aside id="side-banner" aria-label="Advertisement" hidden><small>Advertisement</small></aside>

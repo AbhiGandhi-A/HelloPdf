@@ -4,6 +4,8 @@ import { Header } from "./App";
 import { reviewed, languages } from "./locales";
 import { info, guides } from "./info";
 import { metadata } from "./publication";
+import { groups } from "./tools";
+import { Shield, ShieldCheck } from "lucide-react";
 const slug = Astro.url.pathname.split("/")[1];
 const translations = Object.hasOwn(guides, slug) ? reviewed(slug) : [];
 const meta = metadata(Astro.url.pathname);
@@ -126,22 +128,59 @@ const json = (value: unknown) =>
     <main>
       <slot />
     </main>
-    <footer>
-      <a class="brand" href="/">
-        <img src="/logo.svg" width="32" height="37" alt="" />
-        Hello<b>PDF</b>
-      </a>
-      <p>Say hello to simpler PDFs.</p>
-      <div>
-        <a href="/#tools">All tools</a>
-        {Object.keys(info).map((k) => (
-          <a href={"/" + k}>{info[k][0]}</a>
-        ))}
-        <button id="cookies">Cookie preferences</button>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-top">
+          <div class="footer-brand-col">
+            <a class="brand" href="/">
+              <img src="/logo.svg" width="32" height="37" alt="" />
+              Hello<b>PDF</b>
+            </a>
+            <p class="footer-tagline">Say hello to simpler PDFs.</p>
+            <span class="footer-trust-pill">
+              <ShieldCheck size={14} aria-hidden="true" />
+              Processed locally in your browser
+            </span>
+          </div>
+          <div class="footer-col">
+            <h3>Categories</h3>
+            <ul class="footer-links">
+              <li><a href="/#tools">All tools</a></li>
+              {[1, 2, 3, 4, 5].map((i) => (
+                <li>
+                  <a
+                    href={
+                      i === 1 ? "/organize-pdf#tools" : "/?group=" + i + "#tools"
+                    }
+                  >
+                    {groups[i]}
+                    {i !== 5 && " PDF"}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div class="footer-col footer-col-wide">
+            <h3>Resources &amp; policies</h3>
+            <ul class="footer-links footer-links-grid">
+              {Object.keys(info).map((k) => (
+                <li>
+                  <a href={"/" + k}>{info[k][0]}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <p>© {new Date().getFullYear()} HelloPDF · English</p>
+          <button id="cookies" class="footer-cookie-btn" type="button">
+            <Shield size={14} aria-hidden="true" />
+            Cookie preferences
+          </button>
+        </div>
       </div>
-      © {new Date().getFullYear()} HelloPDF · English
     </footer>
-    <dialog class="box" style="margin:auto;color:var(--fg)" id="prefs">
+    <dialog class="box prefs-dialog" style="margin:auto;color:var(--fg)" id="prefs">
       <h2>Privacy preferences</h2>
       <p>
         Choose optional features. You can change or withdraw consent here at any

@@ -22,6 +22,8 @@ import {
   ShieldCheck,
   Zap,
   MonitorSmartphone,
+  Sparkles,
+  ArrowUpRight,
 } from "lucide-react";
 import { tools, groups } from "./tools";
 const cats = [
@@ -43,20 +45,31 @@ export function Header({
   const hi = useHindi();
   const [menu, M] = useState(""),
     [dark, D] = useState(false),
-    [install, I] = useState<any>();
+    [install, I] = useState<any>(),
+    [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     D(document.documentElement.classList.contains("dark"));
-    window.addEventListener("beforeinstallprompt", (e) => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
+    const onInstall = (e: Event) => {
       e.preventDefault();
       I(e);
-    });
-    window.addEventListener("keydown", (e) => {
+    };
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") M("");
-    });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("beforeinstallprompt", onInstall);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("beforeinstallprompt", onInstall);
+      window.removeEventListener("keydown", onKey);
+    };
   }, []);
   const toggle = (s: string) => M(s === menu ? "" : s);
   return (
-    <header>
+    <header className={scrolled ? "is-scrolled" : ""}>
       {menu && (
         <button
           aria-label="Close menu"
@@ -70,8 +83,13 @@ export function Header({
           Hello<b>PDF</b>
         </a>
         <nav className={menu === "mobile" ? "open" : ""}>
-          <button aria-expanded={menu === "all"} onClick={() => toggle("all")}>
-            {hi ? categories[0] : "All Tools"} <ChevronDown size={15} />
+          <button
+            className="nav-all-btn"
+            aria-expanded={menu === "all"}
+            onClick={() => toggle("all")}
+          >
+            {hi ? categories[0] : "All Tools"}{" "}
+            <ChevronDown size={15} className="nav-caret" />
           </button>
           {[1, 3, 4, 5].map((i) => (
             <a
@@ -85,7 +103,7 @@ export function Header({
           ))}
           <a href="/pricing">{hi ? "कीमत" : "Pricing"}</a>
           <button
-            className="mobile"
+            className="mobile nav-mobile-install"
             onClick={() => (install ? install.prompt() : toggle("install"))}
           >
             <Download size={16} />
@@ -93,10 +111,17 @@ export function Header({
           </button>
         </nav>
         <div className="actions">
-          <button aria-label="Language" onClick={() => toggle("lang")}>
-            <Globe size={18} /> {hi ? "HI" : "EN"} <ChevronDown size={13} />
+          <button
+            className="action-lang"
+            aria-label="Language"
+            aria-expanded={menu === "lang"}
+            onClick={() => toggle("lang")}
+          >
+            <Globe size={18} /> {hi ? "HI" : "EN"}{" "}
+            <ChevronDown size={13} className="nav-caret" />
           </button>
           <button
+            className="action-theme"
             aria-label="Switch theme"
             onClick={() => {
               document.documentElement.classList.toggle("dark");
@@ -104,28 +129,30 @@ export function Header({
               D(!dark);
             }}
           >
-            {dark ? <Sun /> : <Moon size={20} />}
+            {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
           <button
-            className="primary"
+            className="primary nav-install-btn"
             onClick={() => (install ? install.prompt() : toggle("install"))}
           >
-            <Download size={17} />
+            <Download size={16} />
             Install App
           </button>
           <button
-            className="mobile"
+            className="mobile nav-menu-btn"
             aria-label="Navigation"
+            aria-expanded={menu === "mobile"}
             onClick={() => toggle("mobile")}
           >
-            <Menu />
+            {menu === "mobile" ? <X size={21} /> : <Menu size={21} />}
           </button>
         </div>
         {menu === "all" && (
           <div className="popover mega">
             {groups.map((g, i) => (
-              <div key={g}>
+              <div className="mega-col" key={g}>
                 <a
+                  className="mega-head"
                   onClick={() => M("")}
                   href={
                     i === 1 ? "/organize-pdf#tools" : "/?group=" + i + "#tools"
@@ -145,7 +172,7 @@ export function Header({
           </div>
         )}
         {menu === "lang" && (
-          <div className="popover">
+          <div className="popover lang-popover">
             {[
               ["en", "English"],
               ["hi", "हिन्दी"],
@@ -170,7 +197,7 @@ export function Header({
           </div>
         )}
         {menu === "install" && (
-          <div className="popover">
+          <div className="popover install-popover">
             <strong>Install HelloPDF</strong>
             <p>
               Open your browser menu and choose Install app or Add to Home
@@ -219,57 +246,71 @@ export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
   return (
     <>
       <section className="hero">
-        <h1>
-          {hi ? (
-            "सभी PDF टूल एक ही जगह"
-          ) : (
-            <>
-              Every PDF tool you need, <span>in one place.</span>
-            </>
-          )}
-        </h1>
-        <p>
-          Merge, split, compress, convert and edit your documents with fast and
-          easy online tools.
-        </p>
-        <div className="search">
-          <Search />
-          <input
-            aria-label="Search tools"
-            disabled={!ready}
-            placeholder={hi ? "टूल खोजें..." : "Search for a tool..."}
-            value={q}
-            onChange={(e) => {
-              Q(e.target.value);
-              G(0);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && list.length)
-                location.href = "/" + list[0].id;
-              if (e.key === "Escape") Q("");
-            }}
-          />
-          {q ? (
-            <button aria-label="Clear" onClick={() => Q("")}>
-              <X />
-            </button>
-          ) : (
-            <kbd>/</kbd>
-          )}
-        </div>
-        <div className="benefits">
-          <span>
-            <ShieldCheck />
-            Private & secure
-          </span>
-          <span>
-            <Zap />
-            Fast processing
-          </span>
-          <span>
-            <MonitorSmartphone />
-            Works on any device
-          </span>
+        <div className="hero-inner">
+          <div className="hero-badge home-anim home-anim-1">
+            <Sparkles size={14} aria-hidden="true" />
+            <span>
+              {hi
+                ? "60+ मुफ़्त और प्राइवेट ब्राउज़र टूल"
+                : "60+ free, private browser tools"}
+            </span>
+          </div>
+          <h1 className="home-anim home-anim-2">
+            {hi ? (
+              "सभी PDF टूल एक ही जगह"
+            ) : (
+              <>
+                Every PDF tool you need, <span>in one place.</span>
+              </>
+            )}
+          </h1>
+          <p className="home-anim home-anim-3">
+            Merge, split, compress, convert and edit your documents with fast
+            and easy online tools.
+          </p>
+          <div className="search home-anim home-anim-4">
+            <Search size={19} aria-hidden="true" />
+            <input
+              aria-label="Search tools"
+              disabled={!ready}
+              placeholder={hi ? "टूल खोजें..." : "Search for a tool..."}
+              value={q}
+              onChange={(e) => {
+                Q(e.target.value);
+                G(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && list.length)
+                  location.href = "/" + list[0].id;
+                if (e.key === "Escape") Q("");
+              }}
+            />
+            {q ? (
+              <button
+                className="search-clear"
+                aria-label="Clear"
+                onClick={() => Q("")}
+              >
+                <X size={17} />
+              </button>
+            ) : (
+              <kbd>/</kbd>
+            )}
+          </div>
+          <div className="benefits home-anim home-anim-5">
+            <span>
+              <ShieldCheck size={16} aria-hidden="true" />
+              Private & secure
+            </span>
+            <span>
+              <Zap size={16} aria-hidden="true" />
+              Fast processing
+            </span>
+            <span>
+              <MonitorSmartphone size={16} aria-hidden="true" />
+              Works on any device
+            </span>
+          </div>
         </div>
       </section>
       <HeaderAd slot="home-hero" />
@@ -296,16 +337,23 @@ export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
         </div>
         <div className="gridbox">
           {list.map(({ id, name, desc, Icon, color }) => (
-            <article key={id}>
+            <article key={id} className={"tool-card c" + color}>
               <a href={"/" + id}>
-                <i className={"icon c" + color}>
-                  <Icon />
-                </i>
+                <div className="card-top">
+                  <i className={"icon c" + color}>
+                    <Icon />
+                  </i>
+                </div>
                 <h2 lang={hi ? "hi" : "en"}>{hi ? hindi[id] : name}</h2>
                 {g === 8 && usage[id] > 0 && (
-                  <small>{usage[id]} completed on this device</small>
+                  <small className="card-usage">
+                    {usage[id]} completed on this device
+                  </small>
                 )}
                 <p>{desc}</p>
+                <span className="card-arrow" aria-hidden="true">
+                  <ArrowUpRight size={15} />
+                </span>
               </a>
               <button
                 className="star"
@@ -319,7 +367,7 @@ export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
                   F(next);
                 }}
               >
-                <Star size={19} />
+                <Star size={18} />
               </button>
             </article>
           ))}
@@ -327,12 +375,15 @@ export function Home({ initialGroup = 0 }: { initialGroup?: number }) {
         <ToolGridAd slot="home-grid" />
         {!list.length && (
           <div className="empty">
-            {g === 7
-              ? "Select the star on a tool to save it here."
-              : g === 8
-                ? "Tools you open will appear here."
-                : "No matching tools."}
+            <p>
+              {g === 7
+                ? "Select the star on a tool to save it here."
+                : g === 8
+                  ? "Tools you open will appear here."
+                  : "No matching tools."}
+            </p>
             <button
+              className="primary"
               onClick={() => {
                 G(0);
                 Q("");
