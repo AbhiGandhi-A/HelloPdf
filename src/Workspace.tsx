@@ -1,6 +1,6 @@
 import { useHindi, hindi } from "./language";
 import { track } from "./consent";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   UploadCloud,
   X,
@@ -91,6 +91,7 @@ export default function Workspace({ id }: { id: string }) {
     [page, A] = useState(1),
     [adUnlocked, setAdUnlocked] = useState(false);
   const hi = useHindi();
+  const unlockDownload = useCallback(() => setAdUnlocked(true), []);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const job = useRef(0),
@@ -362,7 +363,7 @@ export default function Workspace({ id }: { id: string }) {
               Click the advertisement once to enable Download. Until then,
               Download stays disabled.
             </p>
-            <DownloadAd active onAdClick={() => setAdUnlocked(true)} />
+            <DownloadAd active onAdClick={unlockDownload} />
           </div>
         )}
 

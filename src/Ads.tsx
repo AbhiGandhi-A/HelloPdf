@@ -31,8 +31,19 @@ export function DownloadAd({
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!active || !mount.current) return;
-    const unlock = () => onAdClick();
-    window.addEventListener("blur", unlock);
+    let adPointerDown = false;
+    const pointerDown = (event: Event) => {
+      if (event.target instanceof HTMLIFrameElement) adPointerDown = true;
+    };
+    const blur = () => {
+      if (!adPointerDown) return;
+      const iframe = slot.querySelector("iframe");
+      if (iframe && document.activeElement === iframe) onAdClick();
+      adPointerDown = false;
+    };
+    const slot = mount.current;
+    slot.addEventListener("pointerdown", pointerDown, true);
+    window.addEventListener("blur", blur);
     const p = preferences();
     if (
       !p.advertising ||
@@ -46,7 +57,6 @@ export function DownloadAd({
       return;
     }
     setMessage("");
-    const slot = mount.current;
     const timer = window.setTimeout(() => {
       const dialog = slot.closest("dialog");
       if (!slot.isConnected || (dialog && !dialog.open)) return;
@@ -69,7 +79,8 @@ export function DownloadAd({
     }, 0);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("blur", unlock);
+      slot.removeEventListener("pointerdown", pointerDown, true);
+      window.removeEventListener("blur", blur);
       if (slot.isConnected) slot.replaceChildren();
     };
   }, [active, onAdClick]);
