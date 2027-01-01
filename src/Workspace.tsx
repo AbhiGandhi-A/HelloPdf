@@ -82,8 +82,7 @@ export default function Workspace({ id }: { id: string }) {
     [remaining, setRemaining] = useState(lifetime / 1000),
     [notice, setNotice] = useState(""),
     [mode, M] = useState(id === "sign-pdf" ? "Signature" : "Text"),
-    [page, A] = useState(1),
-    [downloadGate, setDownloadGate] = useState(false);
+    [page, A] = useState(1);
   const hi = useHindi();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -91,11 +90,7 @@ export default function Workspace({ id }: { id: string }) {
     [preview, setPreview] = useState(0);
   const ink = useRef<HTMLCanvasElement>(null),
     drawn = useRef(false),
-    extra = useRef<HTMLInputElement>(null),
-    downloadDialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (downloadGate) downloadDialog.current?.showModal();
-  }, [downloadGate]);
+    extra = useRef<HTMLInputElement>(null);
   useEffect(() => {
     localStorage.recent = JSON.stringify(
       [
@@ -286,14 +281,11 @@ export default function Workspace({ id }: { id: string }) {
         <p>{(res.size / 1000).toFixed(1)} KB</p>
         {res.note && <pre>{res.note}</pre>}
         {res.image && <img className="preview" src={res.url} alt="Output" />}
+        <DownloadAd active />
         <a
           className="primary"
           href={res.url}
           download={"HelloPDF-" + id + "." + res.ext}
-          onClick={(e) => {
-            e.preventDefault();
-            setDownloadGate(true);
-          }}
         >
           <Download size={18} /> {hi ? "डाउनलोड करें" : "Download"}{" "}
           {res.ext.toUpperCase()}
@@ -327,36 +319,6 @@ export default function Workspace({ id }: { id: string }) {
             <Trash2 size={16} /> Delete files
           </button>
         </div>
-        <dialog
-          ref={downloadDialog}
-          className="download-ad"
-          onClose={() => setDownloadGate(false)}
-          onCancel={() => setDownloadGate(false)}
-        >
-          <div className="download-ad-heading">
-            <strong>Before your download</strong>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => downloadDialog.current?.close()}
-            >
-              <X size={20} />
-            </button>
-          </div>
-          <DownloadAd active={downloadGate} />
-          <p>
-            The ad opens separately. Your file stays ready here, and the
-            download button below is always the real action.
-          </p>
-          <a
-            className="primary"
-            href={res.url}
-            download={"HelloPDF-" + id + "." + res.ext}
-            onClick={() => downloadDialog.current?.close()}
-          >
-            <Download size={18} /> Continue download
-          </a>
-        </dialog>
       </div>
     );
   return (
