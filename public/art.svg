@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 340" fill="none">
+<defs>
+<linearGradient id="page" x2=".3" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#eef4ff"/></linearGradient>
+<linearGradient id="red" x2=".2" y2="1"><stop stop-color="#ff7371"/><stop offset="1" stop-color="#ef303b"/></linearGradient>
+<linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#75ccff"/><stop offset="1" stop-color="#4586ff"/></linearGradient>
+<filter id="d" x="-60%" width="220%" y="-60%" height="240%"><feDropShadow dx="1" dy="10" stdDeviation="9" flood-color="#485faf" flood-opacity=".19"/></filter>
+<path id="star" fill="currentColor" d="M0-15Q2-2 12 0Q2 2 0 15Q-2 2-12 0Q-2-2 0-15"/>
+</defs>
+<g stroke="#a6bff7" stroke-width="2" stroke-dasharray="5 7" stroke-linecap="round"><path d="M-10 225Q100 282 157 215C240 114 279 269 212 257S235 165 322 202"/><path d="M1040 236C1110 310 1210 207 1138 214S1167 352 1370 155"/></g>
+<g transform="translate(70 99) rotate(-14 60 70)" filter="url(#d)">
+<path d="M17 0H85L120 36V136Q120 152 104 152H17Q0 152 0 135V17Q0 0 17 0" fill="url(#page)" stroke="#dbe5fe" stroke-width="2"/>
+<path d="M85 0V23Q85 36 99 36H120" fill="#c6d9ff"/>
+<path d="M24 48H69M24 64H93M24 80H80" stroke="#c8d7f4" stroke-width="6" stroke-linecap="round"/>
+<rect x="-14" y="93" width="88" height="42" rx="10" fill="url(#red)"/><text x="30" y="123" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="bold" fill="white">PDF</text></g>
+<g transform="translate(1174 105) rotate(13 70 55)" filter="url(#d)">
+<rect x="6" y="-11" width="128" height="114" rx="15" fill="#fff" stroke="#dde7fc" stroke-width="2" transform="rotate(12 70 60)"/>
+<rect width="136" height="114" rx="16" fill="white" stroke="#dde7fc" stroke-width="2"/><rect x="9" y="9" width="118" height="96" rx="10" fill="url(#sky)"/><circle cx="41" cy="35" r="13" fill="#ffe391"/><path d="M9 84L33 59Q40 52 47 59L92 105H19Q9 105 9 95" fill="#326ce7"/><path d="M43 105L89 48Q96 39 104 48L127 74V95Q127 105 117 105" fill="#234fbd"/></g>
+<use href="#star" x="215" y="78" color="#ffba35"/><use href="#star" x="53" y="91" color="#85acff"/><use href="#star" x="1100" y="148" color="#ac8cff"/><use href="#star" x="1309" y="249" color="#ffb52d"/>
+<circle cx="274" cy="152" r="5" fill="#ff969d"/><circle cx="138" cy="287" r="5" fill="#ab93ff"/><circle cx="1158" cy="73" r="5" fill="#70baff"/>
+<path d="M982 253l74-36-29 59-12-19z" fill="#88aaff"/><path d="M1015 257l41-40-48 33-26 3" fill="#c0d5ff"/><path d="M1008 250l7 7 41-40" fill="#5686ea"/>
+</svg>

@@ -1,0 +1,40 @@
+---
+import Layout from "../Layout.astro";
+import { Home } from "../App";
+import { guides } from "../info";
+---
+
+<Layout
+  title="Free online PDF and image tools"
+  desc="Merge, split, compress, convert and edit documents privately in your browser with HelloPDF."
+>
+  <Home client:load />
+  <section class="copy">
+    <h2>Why choose HelloPDF?</h2>
+    <p>
+      Keep documents on your device. Use the tools for free without an account,
+      and star the ones you want to find quickly next time.
+    </p>
+    <h2>How it works</h2>
+    <p>
+      Choose a tool, select your files and adjust the settings. Check your
+      result before saving it to your device.
+    </p>
+    <h2>Latest guides</h2>
+    {Object.entries(guides).map(([id, [title]]) => (
+      <p>
+        <a href={"/" + id}>{title}</a>
+      </p>
+    ))}
+    <h2>Frequently asked questions</h2>
+    <details>
+      <summary>Are my documents uploaded?</summary>No. Your browser reads and
+      processes them locally.
+    </details>
+    <details>
+      <summary>Can I prepare an application on my phone?</summary>Yes. Try
+      Signature resizer and Image compressor. Verify your portal’s requirements
+      before submitting.
+    </details>
+  </section>
+</Layout>

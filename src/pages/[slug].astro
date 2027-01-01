@@ -1,0 +1,90 @@
+---
+import { example } from "../examples";
+import Layout from "../Layout.astro";
+import Workspace from "../Workspace";
+import { tools } from "../tools";
+import { info, guides } from "../info";
+export function getStaticPaths() {
+  return [
+    ...tools.map((t) => t.id),
+    ...Object.keys(info),
+    ...Object.keys(guides),
+  ].map((slug) => ({ params: { slug } }));
+}
+const id = Astro.params.slug!,
+  t = tools.find((t) => t.id === id),
+  content = info[id] || guides[id];
+const title = t?.name || content[0],
+  desc = t?.desc || content[1];
+const warning = [
+  "compress-pdf",
+  "grayscale-pdf",
+  "optimize-scanned-pdf",
+].includes(id)
+  ? "Output pages are flattened images. Searchable text, links and forms will be lost. Size targets are best efforts."
+  : id === "crop-pdf"
+    ? "Cropping hides content. It does not redact it."
+    : id.includes("metadata")
+      ? "Embedded objects and visible content may still identify you."
+      : id === "extract-images-from-pdf"
+        ? "Only supported embedded raster objects can be extracted. For a full page use PDF to PNG."
+        : t?.group === 4
+          ? "Use basic Latin text and unrotated pages. Offsets are measured from the bottom left."
+          : "Keep your original and check the output. Protected PDFs and files over 50 MB are unsupported.";
+---
+
+<Layout title={title} desc={desc} tool={!!t}>
+  <div class="panel">
+    <a href="/">Home</a> / {title}
+    {t && (
+      <i class={"icon c" + t.color}>
+        <t.Icon />
+      </i>
+    )}
+    <h1>{title}</h1>
+    <p>{desc}</p>
+    {t ? (
+      <>
+        <p>{warning}</p>
+        <Workspace id={id} client:load />
+      </>
+    ) : (
+      guides[id] && (
+        <section class="copy">
+          <p>{content[2]}</p>
+          <a href={"/" + content[3]}>Open tool →</a>
+        </section>
+      )
+    )}
+  </div>
+  {t && (
+    <section class="copy">
+      <h2>Using {title}</h2>
+      <p>
+        {["signature-creator", "qr-code-generator"].includes(id)
+          ? "Enter your content."
+          : "Choose a local file or drop it into the selection area."}{" "}
+        {example(id, title)}{" "}
+        {id !== "pdf-viewer" &&
+          "Select " + title + " and review the result before saving."}
+      </p>
+      <details>
+        <summary>Where are files processed?</summary>Your browser handles the
+        work on this device. Closing the tab ends the session.
+      </details>
+      <details>
+        <summary>What should I check?</summary>
+        {warning}
+      </details>
+      <h2>Related tools</h2>
+      {tools
+        .filter((x) => x.group === t.group && x !== t)
+        .slice(0, 4)
+        .map((x) => (
+          <p>
+            <a href={"/" + x.id}>{x.name}</a>
+          </p>
+        ))}
+    </section>
+  )}
+</Layout>

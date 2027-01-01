@@ -1,0 +1,450 @@
+import { useState, useEffect, useRef } from "react";
+import { UploadCloud, X, ArrowUp, Download } from "lucide-react";
+import { tools } from "./tools";
+import type { Options } from "./process";
+function Preview({
+  file,
+  pdf,
+  page,
+}: {
+  file: File;
+  pdf: boolean;
+  page: number;
+}) {
+  const [src, S] = useState(""),
+    [msg, M] = useState("");
+  useEffect(() => {
+    let live = true,
+      url = "";
+    (async () => {
+      try {
+        if (pdf) {
+          const { reader, render } = await import("./process"),
+            d = await reader(file);
+          try {
+            const c = await render(d, page);
+            if (live) {
+              S(c.toDataURL());
+              M(d.numPages + " pages · " + c.width + " × " + c.height + " pt");
+            }
+          } finally {
+            await d.loadingTask.destroy();
+          }
+        } else {
+          url = URL.createObjectURL(file);
+          S(url);
+        }
+      } catch {
+        if (live) {
+          S("");
+          M("Preview unavailable. Check the page and file format.");
+        }
+      }
+    })();
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file, page, pdf]);
+  return (
+    <div>
+      {src && <img className="preview" alt="File preview" src={src} />}
+      <small>{msg}</small>
+    </div>
+  );
+}
+export default function Workspace({ id }: { id: string }) {
+  const t = tools.find((t) => t.id === id)!,
+    [files, F] = useState<File[]>([]),
+    [error, E] = useState(""),
+    [busy, B] = useState(false),
+    [progress, P] = useState(0),
+    [res, R] = useState<any>(),
+    [mode, M] = useState(id === "sign-pdf" ? "Signature" : "Text"),
+    [page, A] = useState(1);
+  const ink = useRef<HTMLCanvasElement>(null),
+    drawn = useRef(false),
+    extra = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    localStorage.recent = JSON.stringify(
+      [
+        id,
+        ...JSON.parse(localStorage.recent || "[]").filter(
+          (s: string) => s !== id,
+        ),
+      ].slice(0, 12),
+    );
+  }, []);
+  useEffect(
+    () => () => {
+      if (res) URL.revokeObjectURL(res.url);
+    },
+    [res],
+  );
+  const is = (...ids: string[]) => ids.includes(id),
+    image = t.group === 5 && !is("base64-to-image"),
+    inputImage =
+      image ||
+      (id.endsWith("-to-pdf") &&
+        !is("text-to-pdf", "html-to-pdf", "markdown-to-pdf")),
+    pdf =
+      !inputImage &&
+      !id.endsWith("-to-pdf") &&
+      !is(
+        "word-counter",
+        "file-size-calculator",
+        "base64-to-image",
+        "qr-code-generator",
+      ),
+    multi = is("merge-pdf", "compare-pdf-text") || (inputImage && !image),
+    none = is("signature-creator", "qr-code-generator"),
+    edit = is("sign-pdf", "edit-pdf"),
+    draw =
+      is("signature-creator") || (edit && ["Draw", "Signature"].includes(mode));
+  function add(incoming: FileList | null) {
+    if (!incoming?.length) return;
+    if (
+      inputImage &&
+      Array.from(incoming).some(
+        (f) => !/^image\/(jpeg|png|webp|bmp)$/.test(f.type),
+      )
+    )
+      return E("Select a JPG, PNG, WebP or BMP picture.");
+    const next = multi ? [...files, ...incoming] : [incoming[0]];
+    if (next.reduce((n, f) => n + f.size, 0) > 50e6 || next.length > 60)
+      return E("Choose up to 60 files totaling 50 MB or less.");
+    F(next);
+    A(1);
+    E("");
+  }
+  const field = (
+    key: string,
+    label: string,
+    value: string | number = "",
+    required = true,
+    min = 1,
+    max = 16384,
+  ) => (
+    <label>
+      {label}
+      <input
+        name={key}
+        defaultValue={value}
+        type={typeof value === "number" ? "number" : "text"}
+        required={required}
+        min={min}
+        max={max}
+      />
+    </label>
+  );
+  const select = (key: string, label: string, values: string[]) => (
+    <label>
+      {label}
+      <select name={key}>
+        {values.map((v) => (
+          <option key={v}>{v}</option>
+        ))}
+      </select>
+    </label>
+  );
+  async function process(e: any) {
+    e.preventDefault();
+    E("");
+    if (!none && !files.length) return E("Select a file first.");
+    if (
+      (is("merge-pdf") && files.length < 2) ||
+      (is("compare-pdf-text") && files.length !== 2)
+    )
+      return E(
+        is("merge-pdf")
+          ? "Choose at least two PDFs."
+          : "Choose exactly two PDFs.",
+      );
+    if (draw && !drawn.current) return E("Draw in the box first.");
+    const o = Object.fromEntries(new FormData(e.currentTarget)) as Options;
+    if (image) o.image = "yes";
+    if (edit) o.mode = mode;
+    if (image && id.includes("-to-") && /-(jpg|png|webp)$/.test(id))
+      o.format = id.split("-").pop()!;
+    if (is("image-compressor", "passport-photo-maker", "signature-resizer"))
+      o.format = "jpg";
+    if (is("passport-photo-maker")) {
+      o.width = "413";
+      o.height = "531";
+    }
+    B(true);
+    P(0);
+    try {
+      if (pdf)
+        for (const file of files)
+          if (!(await file.slice(0, 1024).text()).includes("%PDF-"))
+            throw Error("Choose a valid PDF file.");
+      const { run } = await import("./process"),
+        r = await run(
+          id,
+          files,
+          o,
+          P,
+          ink.current || undefined,
+          mode === "Image" ? extra.current?.files?.[0] : undefined,
+        );
+      R({ ...r, url: URL.createObjectURL(r.blob) });
+      const counts = JSON.parse(localStorage.usage || "{}");
+      counts[id] = (counts[id] || 0) + 1;
+      localStorage.usage = JSON.stringify(counts);
+    } catch (err: any) {
+      E(
+        err.message?.slice(0, 180) ||
+          "Unable to process this file. Try a smaller, unlocked copy.",
+      );
+    } finally {
+      B(false);
+    }
+  }
+  if (res)
+    return (
+      <div className="box">
+        <h2>Result ready</h2>
+        <p>{(res.blob.size / 1000).toFixed(1)} KB</p>
+        {res.note && <pre>{res.note}</pre>}
+        {res.blob.type.startsWith("image/") && (
+          <img className="preview" src={res.url} alt="Output" />
+        )}
+        <a
+          className="primary"
+          href={res.url}
+          download={"HelloPDF-" + id + "." + res.ext}
+        >
+          <Download size={18} /> Download {res.ext.toUpperCase()}
+        </a>
+        <button onClick={() => location.reload()}>Start over</button>
+      </div>
+    );
+  return (
+    <form className="box" onSubmit={process}>
+      <fieldset disabled={busy}>
+        {!none && (
+          <label
+            className="drop"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              add(e.dataTransfer.files);
+            }}
+          >
+            <UploadCloud size={40} />
+            <span className="primary">
+              Select {pdf ? "PDF" : inputImage ? "image" : "file"}
+              {multi ? "s" : ""}
+            </span>
+            or drop here · 50 MB total
+            <input
+              className="sr-only"
+              type="file"
+              multiple={multi}
+              accept={
+                pdf
+                  ? ".pdf"
+                  : inputImage
+                    ? ".jpg,.jpeg,.png,.webp,.bmp"
+                    : undefined
+              }
+              onChange={(e) => {
+                add(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        )}
+        {files.map((file, i) => (
+          <div className="row" key={i}>
+            <span>
+              {file.name} · {(file.size / 1000).toFixed(1)} KB
+            </span>
+            {i > 0 && (
+              <button
+                aria-label="Move up"
+                type="button"
+                onClick={() => {
+                  let a = [...files];
+                  a.splice(i, 1);
+                  a.splice(i - 1, 0, file);
+                  F(a);
+                }}
+              >
+                <ArrowUp />
+              </button>
+            )}
+            <button
+              aria-label="Remove"
+              type="button"
+              onClick={() => F(files.filter((_, j) => i !== j))}
+            >
+              <X />
+            </button>
+          </div>
+        ))}
+        {files.length > 0 && (pdf || inputImage) && (
+          <>
+            <Preview file={files[0]} pdf={pdf} page={page} />
+            {pdf && (
+              <label>
+                Preview page
+                <input
+                  type="number"
+                  min="1"
+                  value={page}
+                  onChange={(e) => A(+e.target.value)}
+                />
+              </label>
+            )}
+          </>
+        )}
+        {is(
+          "split-pdf",
+          "extract-pdf-pages",
+          "rearrange-pdf-pages",
+          "remove-pdf-pages",
+          "duplicate-pdf-pages",
+          "insert-blank-pages",
+          "rotate-pdf",
+        ) &&
+          field(
+            "pages",
+            is("split-pdf")
+              ? "Pages to save together (leave empty for individual PDFs in a ZIP)"
+              : is("rotate-pdf")
+                ? "Pages (empty for all)"
+                : "Page numbers in order, e.g. 2, 1, 3-5",
+            "",
+            !is("split-pdf", "rotate-pdf"),
+          )}
+        {is("rotate-pdf") &&
+          select("angle", "Clockwise degrees", ["90", "180", "270"])}
+        {is("crop-pdf") && field("margin", "Trim each edge (points)", 24)}
+        {is("resize-pdf-pages") && select("paper", "Paper", ["A4", "Letter"])}
+        {is("compress-pdf", "image-compressor", "optimize-scanned-pdf") && (
+          <>
+            {field("quality", "JPEG quality, 10–100", 75, true, 10, 100)}
+            {select(
+              "target",
+              "Target KB (0 uses quality above, targets adjust resolution automatically)",
+              image
+                ? ["0", "10", "20", "50", "100", "200"]
+                : ["0", "100", "200", "500", "1000"],
+            )}
+          </>
+        )}
+        {is("image-format-converter") &&
+          select("format", "Output", ["jpg", "png", "webp"])}
+        {edit && (
+          <>
+            {field("page", "Page to edit", 1)}
+            {is("edit-pdf") && (
+              <label>
+                Action
+                <select value={mode} onChange={(e) => M(e.target.value)}>
+                  {["Text", "Image", "Highlight", "Draw"].map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {field("x", "Left offset (pt)", 40, true, 0)}
+            {field("y", "Bottom offset (pt)", 60, true, 0)}
+            {mode === "Text"
+              ? field("size", "Font size", 18)
+              : field("width", "Width (pt)", 160)}
+            {mode === "Image" && (
+              <label>
+                Picture
+                <input type="file" accept="image/*" required ref={extra} />
+              </label>
+            )}
+          </>
+        )}
+        {(is("image-watermark", "add-watermark", "qr-code-generator") ||
+          (edit && mode === "Text")) &&
+          field("text", "Text")}
+        {is("add-header-and-footer") && (
+          <>
+            {field("header", "Header")}
+            {field("footer", "Footer")}
+          </>
+        )}
+        {is("edit-pdf-metadata") &&
+          ["title", "author", "subject"].map((k) => (
+            <div key={k}>{field(k, k, "", false)}</div>
+          ))}
+        {is("image-cropper", "image-resizer", "signature-resizer") && (
+          <>
+            {field("width", "Width (px)", is("signature-resizer") ? 300 : 500)}
+            {field(
+              "height",
+              "Height (px)",
+              is("signature-resizer") ? 100 : 500,
+            )}
+            {is("image-cropper") && (
+              <>
+                {field("x", "Left (px)", 0, true, 0)}
+                {field("y", "Top (px)", 0, true, 0)}
+              </>
+            )}
+          </>
+        )}
+        {draw && (
+          <>
+            <canvas
+              width="720"
+              height="240"
+              ref={ink}
+              onPointerDown={(e) => {
+                const c = e.currentTarget;
+                c.setPointerCapture(e.pointerId);
+                const ctx = c.getContext("2d")!;
+                ctx.beginPath();
+                ctx.moveTo(
+                  (e.nativeEvent.offsetX * 720) / c.clientWidth,
+                  (e.nativeEvent.offsetY * 240) / c.clientHeight,
+                );
+              }}
+              onPointerMove={(e) => {
+                const c = e.currentTarget;
+                if (!c.hasPointerCapture(e.pointerId)) return;
+                const ctx = c.getContext("2d")!;
+                ctx.lineWidth = 4;
+                ctx.lineTo(
+                  (e.nativeEvent.offsetX * 720) / c.clientWidth,
+                  (e.nativeEvent.offsetY * 240) / c.clientHeight,
+                );
+                ctx.stroke();
+                drawn.current = true;
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                ink.current!.width = 720;
+                drawn.current = false;
+              }}
+            >
+              Clear drawing
+            </button>
+          </>
+        )}
+        {!busy && !is("pdf-viewer") && (
+          <button className="primary">{t.name}</button>
+        )}
+      </fieldset>
+      {busy && (
+        <>
+          <progress value={progress || undefined} max="1" />
+          <button type="button" onClick={() => location.reload()}>
+            Cancel
+          </button>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}

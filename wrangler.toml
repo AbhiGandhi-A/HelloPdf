@@ -1,0 +1,10 @@
+name = "hellopdf"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-08-01"
+
+# Uncomment after provisioning D1 and replace the ID.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "hellopdf"
+# database_id = ""
+# migrations_dir = "migrations"
