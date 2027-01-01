@@ -1,3 +1,4 @@
+import { track } from "./consent";
 import { useState, useEffect, useRef } from "react";
 import {
   UploadCloud,
@@ -124,7 +125,7 @@ export default function Workspace({ id }: { id: string }) {
     };
   }, [res]);
   const is = (...ids: string[]) => ids.includes(id),
-    image = t.group === 5 && !is("base64-to-image"),
+    image = t.originalGroup === 5 && !is("base64-to-image"),
     inputImage =
       image ||
       (id.endsWith("-to-pdf") &&
@@ -145,6 +146,8 @@ export default function Workspace({ id }: { id: string }) {
       is("signature-creator") || (edit && ["Draw", "Signature"].includes(mode));
   function add(incoming: FileList | null) {
     if (!incoming?.length) return;
+    if (Array.from(incoming).some((file) => file.size === 0))
+      return E("This file is empty. Choose a file with content.");
     if (
       inputImage &&
       Array.from(incoming).some(
@@ -241,10 +244,12 @@ export default function Workspace({ id }: { id: string }) {
         url: URL.createObjectURL(r.blob),
         expires: Date.now() + lifetime,
       });
+      track("success", id);
       const counts = JSON.parse(localStorage.usage || "{}");
       counts[id] = (counts[id] || 0) + 1;
       localStorage.usage = JSON.stringify(counts);
     } catch (err: any) {
+      track("failure");
       E(
         err.message?.slice(0, 180) ||
           "Unable to process this file. Try a smaller, unlocked copy.",

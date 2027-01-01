@@ -67,6 +67,7 @@ export const tools: {
   name: string;
   desc: string;
   group: number;
+  originalGroup: number;
   id: string;
   Icon: typeof Files;
   color: number;
@@ -80,6 +81,7 @@ function add(
 ) {
   tools.push({
     group,
+    originalGroup: group,
     name,
     desc,
     Icon: icons[icon],
@@ -216,3 +218,16 @@ add(
   "Check exact bytes, KB and MB before submitting.",
   15,
 );
+
+import { publication } from "./publication";
+for (const record of publication.tools || []) {
+  const i = tools.findIndex((t) => t.id === record.id);
+  if (i < 0) continue;
+  if (record.enabled === 0) {
+    tools.splice(i, 1);
+    continue;
+  }
+  if (record.description) tools[i].desc = record.description;
+  if (record.category > 0 && record.category < groups.length)
+    tools[i].group = record.category;
+}

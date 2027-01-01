@@ -1,0 +1,5 @@
+CREATE TABLE locales(code TEXT PRIMARY KEY,name TEXT NOT NULL,rtl INTEGER DEFAULT 0);
+INSERT INTO locales VALUES ('en','English',0),('hi','हिन्दी',0),('es','Español',0),('pt','Português',0),('fr','Français',0),('de','Deutsch',0),('id','Bahasa Indonesia',0),('ar','العربية',1),('bn','বাংলা',0),('ta','தமிழ்',0),('te','తెలుగు',0),('mr','मराठी',0),('gu','ગુજરાતી',0),('ml','മലയാളം',0),('kn','ಕನ್ನಡ',0);
+INSERT INTO translations(locale,key,value) VALUES
+('hi','merge-pdf.title','PDF फ़ाइलें जोड़ें'),('es','merge-pdf.title','Unir archivos PDF'),('pt','merge-pdf.title','Juntar arquivos PDF'),('fr','merge-pdf.title','Fusionner des PDF'),('de','merge-pdf.title','PDF-Dateien zusammenfügen'),('id','merge-pdf.title','Gabungkan PDF'),('ar','merge-pdf.title','دمج ملفات PDF'),('bn','merge-pdf.title','PDF ফাইল একত্র করুন'),('ta','merge-pdf.title','PDF கோப்புகளை இணைக்கவும்'),('te','merge-pdf.title','PDF ఫైళ్లను కలపండి'),('mr','merge-pdf.title','PDF फायली एकत्र करा'),('gu','merge-pdf.title','PDF ફાઇલો જોડો'),('ml','merge-pdf.title','PDF ഫയലുകൾ ഒന്നിപ്പിക്കുക'),('kn','merge-pdf.title','PDF ಫೈಲ್‌ಗಳನ್ನು ವಿಲೀನಗೊಳಿಸಿ');
+CREATE INDEX translation_review ON translations(locale,reviewed);

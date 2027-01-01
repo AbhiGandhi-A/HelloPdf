@@ -31,7 +31,8 @@ test("validate registry and imports", () => {
     "INSERT INTO ad_revenue_reports VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
   ).run(...rows[0]);
   expect(
-    db.prepare("SELECT revenue FROM ad_revenue_reports").get()?.revenue,
-  ).toBe(1.25);
+    db.prepare("SELECT revenue_minor FROM ad_revenue_reports").get()
+      ?.revenue_minor,
+  ).toBe(125);
   db.close();
 });

@@ -41,15 +41,46 @@ test("over-limit files are rejected before processing", async ({ page }) => {
   await page.evaluate(() => {
     const dt = new DataTransfer();
     dt.items.add(new File([new Uint8Array(50000001)], "large.pdf"));
-    document
-      .querySelector(".drop")!
-      .dispatchEvent(
-        new DragEvent("drop", {
-          dataTransfer: dt,
-          bubbles: true,
-          cancelable: true,
-        }),
-      );
+    document.querySelector(".drop")!.dispatchEvent(
+      new DragEvent("drop", {
+        dataTransfer: dt,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
   });
   await expect(page.getByRole("alert")).toContainText("50 MB");
+});
+test("preference version, withdrawal and local document isolation", async ({
+  page,
+}) => {
+  const sent: string[] = [];
+  page.on("request", (req) => {
+    if (
+      req.method() !== "GET" ||
+      !req.url().startsWith("http://127.0.0.1:4321/")
+    )
+      sent.push(req.url());
+  });
+  await page.goto("/merge-pdf/");
+  await page.locator("#cookies").click();
+  await page.getByText("Accept all", { exact: true }).click();
+  await page.locator("#cookies").click();
+  await page.getByText("Reject optional", { exact: true }).click();
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage["hellopdf-consent"])),
+  ).toEqual({
+    version: 1,
+    analytics: false,
+    advertising: false,
+    personalized: false,
+  });
+  await page.waitForSelector("astro-island:not([ssr]) form.box");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "empty.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.alloc(0),
+  });
+  await expect(page.getByRole("alert")).toContainText("empty");
+  expect(sent).toEqual([]);
 });

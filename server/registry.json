@@ -1,0 +1,222 @@
+{
+  "Google AdSense": {
+    "url": "https://adsense.google.com/start/",
+    "status": "Requires approval"
+  },
+  "Media.net": {
+    "url": "https://www.media.net/",
+    "status": "Requires approval"
+  },
+  "Adsterra": {
+    "url": "https://adsterra.com/publishers/",
+    "status": "Requires approval"
+  },
+  "Infolinks": {
+    "url": null,
+    "status": "Unverified"
+  },
+  "Monetag": {
+    "url": "https://monetag.com/",
+    "status": "Requires approval"
+  },
+  "AdMaven": {
+    "url": "https://admaven.com/",
+    "status": "Requires approval"
+  },
+  "HilltopAds": {
+    "url": "https://hilltopads.com/",
+    "status": "Requires approval"
+  },
+  "Clickadu": {
+    "url": "https://www.clickadu.com/registration",
+    "status": "Requires approval"
+  },
+  "Adcash": {
+    "url": "https://adcash.com/publishers/",
+    "status": "Requires approval"
+  },
+  "AdNow": {
+    "url": null,
+    "status": "Unverified"
+  },
+  "AdOperator": {
+    "url": "https://adoperator.com/",
+    "status": "Requires approval"
+  },
+  "Yandex Advertising Network": {
+    "url": null,
+    "status": "Unverified"
+  },
+  "Adversal": {
+    "url": null,
+    "status": "Unverified"
+  },
+  "ExoClick": {
+    "url": "https://www.exoclick.com/publishers/",
+    "status": "Requires approval"
+  },
+  "Ezoic": {
+    "url": "https://www.ezoic.com/",
+    "status": "Requires approval"
+  },
+  "Mediavine": {
+    "url": "https://help.mediavine.com/what-does-it-take-to-get-approved-by-mediavine",
+    "status": "Requires minimum traffic"
+  },
+  "Journey by Mediavine": {
+    "url": "https://help.mediavine.com/what-does-it-take-to-get-approved-by-mediavine",
+    "status": "Requires minimum traffic"
+  },
+  "Raptive": {
+    "url": "https://raptive.com/",
+    "status": "Requires approval"
+  },
+  "Monumetric": {
+    "url": "https://www.monumetric.com/propel-program/",
+    "status": "Requires minimum traffic"
+  },
+  "SHE Media": {
+    "url": "https://www.shemedia.com/",
+    "status": "Requires approval"
+  },
+  "Setupad": {
+    "url": "https://setupad.com/",
+    "status": "Requires approval"
+  },
+  "Snigel": {
+    "url": "https://snigel.com/",
+    "status": "Unsupported legacy entry"
+  },
+  "Newor Media": {
+    "url": "https://newormedia.com/",
+    "status": "Requires approval"
+  },
+  "Playwire": {
+    "url": "https://www.playwire.com/",
+    "status": "Requires approval"
+  },
+  "Freestar": {
+    "url": "https://freestar.com/",
+    "status": "Requires approval"
+  },
+  "Publift": {
+    "url": "https://publift.com/",
+    "status": "Requires approval"
+  },
+  "NitroPay": {
+    "url": "https://nitropay.com/",
+    "status": "Requires approval"
+  },
+  "Venatus": {
+    "url": "https://www.venatus.com/",
+    "status": "Requires approval"
+  },
+  "Taboola": {
+    "url": "https://www.taboola.com/publishers/",
+    "status": "Requires approval"
+  },
+  "Outbrain": {
+    "url": "https://www.outbrain.com/",
+    "status": "Requires approval"
+  },
+  "MGID": {
+    "url": "https://www.mgid.com/",
+    "status": "Requires approval"
+  },
+  "Revcontent": {
+    "url": "https://www.revcontent.com/",
+    "status": "Requires approval"
+  },
+  "Dianomi": {
+    "url": "https://www.dianomi.com/",
+    "status": "Requires approval"
+  },
+  "Content.ad": {
+    "url": null,
+    "status": "Unverified"
+  },
+  "BuySellAds": {
+    "url": "https://www.buysellads.com/",
+    "status": "Requires approval"
+  },
+  "Carbon Ads": {
+    "url": "https://www.carbonads.net/",
+    "status": "Requires approval"
+  },
+  "EthicalAds": {
+    "url": "https://www.ethicalads.io/publishers/",
+    "status": "Requires approval"
+  },
+  "AdClerks": {
+    "url": null,
+    "status": "Unverified"
+  },
+  "Primis": {
+    "url": "https://www.primis.tech/",
+    "status": "Requires commercial agreement"
+  },
+  "EX.CO": {
+    "url": "https://ex.co/",
+    "status": "Requires commercial agreement"
+  },
+  "Aniview": {
+    "url": "https://aniview.com/publishers/",
+    "status": "Requires commercial agreement"
+  },
+  "Brid.TV": {
+    "url": "https://www.brid.tv/merger-info/",
+    "status": "Unsupported legacy entry"
+  },
+  "AdPlayer.Pro": {
+    "url": "https://adplayer.pro/publishers",
+    "status": "Requires commercial agreement"
+  },
+  "Google Ad Manager": {
+    "url": "https://admanager.google.com/home/",
+    "status": "Technical infrastructure only"
+  },
+  "Amazon Publisher Services": {
+    "url": "https://aps.amazon.com/aps/",
+    "status": "Requires commercial agreement"
+  },
+  "Prebid.js": {
+    "url": "https://docs.prebid.org/",
+    "status": "Technical infrastructure only"
+  },
+  "PubMatic": {
+    "url": "https://pubmatic.com/",
+    "status": "Requires commercial agreement"
+  },
+  "Magnite": {
+    "url": "https://www.magnite.com/",
+    "status": "Requires commercial agreement"
+  },
+  "OpenX": {
+    "url": "https://www.openx.com/",
+    "status": "Requires commercial agreement"
+  },
+  "Index Exchange": {
+    "url": "https://www.indexexchange.com/",
+    "status": "Requires commercial agreement"
+  },
+  "Sovrn": {
+    "url": "https://www.sovrn.com/",
+    "status": "Requires commercial agreement"
+  },
+  "Equativ": {
+    "url": "https://www.equativ.com/",
+    "status": "Requires commercial agreement"
+  },
+  "Adform": {
+    "url": "https://about.ads.microsoft.com/en/solutions/xandr",
+    "status": "Requires commercial agreement"
+  },
+  "Xandr": {
+    "url": null,
+    "status": "Unverified"
+  },
+  "Custom direct sponsorship provider": {
+    "url": null,
+    "status": "Available"
+  }
+}

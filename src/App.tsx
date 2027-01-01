@@ -1,3 +1,4 @@
+import { HeaderAd, ToolGridAd, MobileAd } from "./Ads";
 import { useState, useEffect } from "react";
 import {
   Search,
@@ -33,7 +34,11 @@ const cats = [
   Star,
   History,
 ];
-export function Header() {
+export function Header({
+  translations = [],
+}: {
+  translations?: { label: string; url: string }[];
+}) {
   const [menu, M] = useState(""),
     [dark, D] = useState(false),
     [install, I] = useState<any>();
@@ -59,7 +64,7 @@ export function Header() {
       )}
       <div className="bar">
         <a href="/" className="brand">
-          <img src="/logo.svg" alt="" />
+          <img src="/logo.svg" width="32" height="37" alt="" />
           Hello<b>PDF</b>
         </a>
         <nav className={menu === "mobile" ? "open" : ""}>
@@ -128,7 +133,16 @@ export function Header() {
             ))}
           </div>
         )}
-        {menu === "lang" && <div className="popover">✓ English</div>}
+        {menu === "lang" && (
+          <div className="popover">
+            ✓ English
+            {translations.map((t) => (
+              <div key={t.url}>
+                <a href={t.url}>{t.label}</a>
+              </div>
+            ))}
+          </div>
+        )}
         {menu === "install" && (
           <div className="popover">
             <strong>Install HelloPDF</strong>
@@ -219,6 +233,8 @@ export function Home() {
           </span>
         </div>
       </section>
+      <HeaderAd slot="home-hero" />
+      <MobileAd slot="mobile" />
       <section className="wrap" id="tools">
         <div className="filters">
           {[...groups, "Favorites", "Recent"].map((label, i) => {
@@ -269,6 +285,7 @@ export function Home() {
             </article>
           ))}
         </div>
+        <ToolGridAd slot="home-grid" />
         {!list.length && (
           <div className="empty">
             {g === 7

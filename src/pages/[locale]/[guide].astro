@@ -1,0 +1,73 @@
+---
+import { guides } from "../../info";
+import { alternateLinks, entries, languages, reviewed } from "../../locales";
+import { direction } from "../../../server/languages";
+import "../../style.css";
+export function getStaticPaths() {
+  return Object.keys(guides).flatMap((guide) =>
+    reviewed(guide).map((locale) => ({ params: { locale, guide } })),
+  );
+}
+const { locale, guide } = Astro.params as { locale: string; guide: string };
+const t = (key: string) =>
+  entries.find((x) => x.locale === locale && x.key === guide + "." + key)!
+    .value;
+const url = new URL(Astro.url.pathname, Astro.site);
+const title = t("title");
+---
+
+<!doctype html>
+<html lang={locale} dir={direction(locale)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title} | HelloPDF</title>
+    <meta name="description" content={t("intro")} />
+    <link rel="canonical" href={url} />
+    {alternateLinks(guide).map((link) => (
+      <link
+        rel="alternate"
+        hreflang={link.locale}
+        href={new URL(link.path, Astro.site)}
+      />
+    ))}
+    <meta property="og:image" content={new URL("/512.png", Astro.site)} />
+    <meta property="og:title" content={title} />
+    <meta property="og:url" content={url} />
+    <meta name="twitter:card" content="summary" />
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: title,
+        inLanguage: locale,
+        url,
+      }).replaceAll("<", "\\u003c")}
+    />
+  </head>
+  <body>
+    <main class="copy">
+      <a href="/">{t("home")}</a>
+      <h1>{title}</h1>
+      <p>{t("intro")}</p>
+      <h2>{t("heading")}</h2>
+      <p>{t("instructions")}</p>
+      <p>{t("privacy")}</p>
+      <a hreflang="en" href={"/" + guides[guide][3]}>
+        {t("open")}
+      </a>
+      <p>
+        <a href="/#tools">{t("tools")}</a>
+      </p>
+      {alternateLinks(guide).map((link) => (
+        <a href={link.path} lang={link.locale}>
+          {languages[link.locale as keyof typeof languages]}{" "}
+        </a>
+      ))}
+    </main>
+    <script>
+      localStorage.setItem("language", document.documentElement.lang);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+---
+import { stores, appName } from "./stores";
+import QR from "qrcode";
+const { full = false } = Astro.props;
+const links = await Promise.all(
+  stores.map(async (store) => ({
+    ...store,
+    qr: full ? await QR.toDataURL(store.url, { width: 156, margin: 2 }) : null,
+  })),
+);
+---
+
+{links.length > 0 && (
+  <section class="docsy box">
+    {!full && <h2>{appName} for mobile</h2>}
+    {links.map((link) => (
+      <a data-docsy href={link.url} rel="noopener noreferrer">
+        {link.qr && (
+          <img
+            src={link.qr}
+            width="156"
+            height="156"
+            alt={"Scan to open " + link.label}
+          />
+        )}
+        Download on {link.label} ↗
+      </a>
+    ))}
+  </section>
+)}
+<script>
+  import { track } from "./consent";
+  document
+    .querySelectorAll("[data-docsy]")
+    .forEach((a) => a.addEventListener("click", () => track("docsy")));
+</script>

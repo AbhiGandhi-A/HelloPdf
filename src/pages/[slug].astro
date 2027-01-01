@@ -1,5 +1,7 @@
 ---
 import { example } from "../examples";
+import Docsy from "../Docsy.astro";
+import { ArticleAd, InlineAd } from "../Ads";
 import Layout from "../Layout.astro";
 import Workspace from "../Workspace";
 import { tools } from "../tools";
@@ -14,6 +16,13 @@ export function getStaticPaths() {
 const id = Astro.params.slug!,
   t = tools.find((t) => t.id === id),
   content = info[id] || guides[id];
+const topic = [
+  "contact",
+  "report-a-problem",
+  "advertise",
+  "partnerships",
+  "refunds",
+].indexOf(id);
 const title = t?.name || content[0],
   desc = t?.desc || content[1];
 const warning = [
@@ -43,6 +52,30 @@ const warning = [
     )}
     <h1>{title}</h1>
     <p>{desc}</p>
+    {topic >= 0 &&
+      (import.meta.env.PUBLIC_CONTACT === "true" ? (
+        <a class="primary" href={"/api/contact?topic=" + topic}>
+          Open secure contact form
+        </a>
+      ) : (
+        <p>
+          Online enquiries are currently unavailable.{" "}
+          <a href="/help/">Visit the help center</a>
+        </p>
+      ))}
+    {id === "docsy" && <Docsy full />}
+    {id === "pricing" && (
+      <section class="box">
+        <h2>Free · ₹0</h2>
+        <p>All 60 tools work without registration.</p>
+        {import.meta.env.PUBLIC_ACCOUNTS === "true" && (
+          <a href="/account/">Sign in or create an account</a>
+        )}
+      </section>
+    )}
+    {guides[id] && import.meta.env.PUBLIC_SPONSORS === "true" && (
+      <ArticleAd slot="guide-header" client:idle />
+    )}
     {t ? (
       <>
         <p>{warning}</p>
@@ -51,7 +84,11 @@ const warning = [
     ) : (
       guides[id] && (
         <section class="copy">
+          <h2>Check the result</h2>
           <p>{content[2]}</p>
+          {import.meta.env.PUBLIC_SPONSORS === "true" && (
+            <InlineAd slot="guide-footer" client:idle />
+          )}
           <a href={"/" + content[3]}>Open tool →</a>
         </section>
       )

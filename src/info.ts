@@ -1,4 +1,29 @@
+import { stores, appName, appDescription } from "./stores";
 export const info: Record<string, string[]> = {
+  contact: [
+    "Contact us",
+    "For help, include your browser, the tool name and the step where you had trouble. Leave out document contents, filenames, passwords and payment details.",
+  ],
+  "report-a-problem": [
+    "Report a problem",
+    "Describe what happened and what you expected. If you can reproduce the issue with a blank sample, include those steps. Do not send your document.",
+  ],
+  advertise: [
+    "Advertise with us",
+    "We review sponsors for suitability before placement. Provide your business name, destination domain, intended audience and campaign dates. We decline deceptive downloads, forced navigation, gambling and adult promotions.",
+  ],
+  partnerships: [
+    "Partnership enquiries",
+    "Describe the audience you serve and the document workflow you want to improve. We do not share user files, extracted content or lists of people who used a tool.",
+  ],
+  refunds: [
+    "Refund policy",
+    "Free tools incur no charge. If you have a payment record in an enabled account, use Request refund next to the transaction. A request is subject to review. It does not initiate a transfer or cancel renewals.",
+  ],
+  cancellation: [
+    "Subscription cancellation",
+    "Where billing is enabled, sign in and choose Cancel at period end on an active subscription. Check the renewal date and confirmation. Cancellation and a refund request are separate actions.",
+  ],
   about: [
     "About us",
     "HelloPDF is a collection of browser tools for everyday paperwork. Prepare a scan, assemble a report or resize an application photo without an account.",
@@ -9,11 +34,11 @@ export const info: Record<string, string[]> = {
   ],
   privacy: [
     "Privacy policy",
-    "Selected documents, names and results stay in your browser. Our hosting provider receives normal page requests, including the requested tool URL, IP address and browser details. No analytics or advertising scripts run.",
+    "Selected documents, names and results stay in your browser. Our hosting provider receives normal page requests, including the requested tool URL, IP address and browser details. Optional usage reporting, when enabled and accepted, counts views, coarse browser, device and country groups and tool completions or failures. It excludes filenames, document data and error messages. A support submission stores the email and message you enter.",
   ],
   cookies: [
     "Cookie policy",
-    "HelloPDF uses local storage for the theme, favorites, recent tools and counts of completed operations. Cookie preferences lets you clear these. Your browser can also cache public app assets.",
+    "HelloPDF uses local storage for the theme, favorites, recent tools and counts of completed operations. Cookie preferences lets you clear these, withdraw optional consent and review your choices. The preference version and choices persist in your browser. Your browser can also cache public app assets.",
   ],
   terms: [
     "Terms and conditions",
@@ -33,7 +58,7 @@ export const info: Record<string, string[]> = {
   ],
   advertising: [
     "Advertising disclosure",
-    "There are currently no active advertising providers or sponsored placements.",
+    "With permission, public pages may display a labelled direct sponsor link. Following it opens the sponsor’s site. No ad provider receives your files or previews.",
   ],
   copyright: [
     "Copyright policy",
@@ -56,6 +81,8 @@ export const info: Record<string, string[]> = {
     "Do I need an account? No. Where is my output? Choose Download after processing and check your browser’s downloads list. Can I undo changes? Your original is left untouched.",
   ],
 };
+if (stores.length)
+  info.docsy = ["Download " + appName + " App", appDescription];
 export const guides: Record<string, string[]> = {
   "compress-a-scan": [
     "How to compress a PDF without losing readability",
@@ -118,4 +145,35 @@ export const guides: Record<string, string[]> = {
     "Open the TXT download in a text editor and search for a distinctive phrase. Proofread similar characters such as zero and capital O. The text is a separate file and the original PDF remains unchanged.",
     "ocr-pdf",
   ],
+
+  "crop-or-redact": [
+    "Why cropping a PDF does not hide private information",
+    "Suppose you trim the account number off the top of a statement. A PDF crop changes its visible rectangle. Another viewer may still recover the content outside that rectangle.",
+    "Try the crop on a sample document and run PDF to Text afterwards. If the hidden words appear, the underlying page still contains them. Use a dedicated redaction workflow for confidential material and check the final file independently.",
+    "pdf-to-text",
+  ],
+  "check-portfolio": [
+    "Check a portfolio before sharing it",
+    "Export a contact sheet to spot inconsistent orientations, duplicate pages and empty sheets. For a twelve-page portfolio you should see three rows of four thumbnails.",
+    "Fix orientation first. Then rearrange the pages using their original numbers, with the strongest project after the cover. Review at full size because a thumbnail cannot reveal fine-print legibility.",
+    "create-pdf-contact-sheet",
+  ],
+  "png-or-jpg": [
+    "Choose an image format for signatures and photos",
+    "A signature has solid strokes and sharp edges. Try PNG to keep the outline crisp and preserve transparent pixels. JPEG is often smaller for a camera portrait.",
+    "Compare copies at the same pixel size. Zoom in around the pen strokes to find JPEG compression artifacts. If a portal requires a JPEG signature, start with a clean original and avoid repeatedly compressing an already compressed copy.",
+    "image-format-converter",
+  ],
 };
+import { publication } from "./publication";
+for (const post of publication.guides || []) {
+  if (
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug) ||
+    post.slug in info ||
+    !post.title ||
+    !post.body?.includes("\n")
+  )
+    throw Error("Review article " + post.slug);
+  const [intro, ...paragraphs] = post.body.split("\n");
+  guides[post.slug] = [post.title, intro, paragraphs.join("\n"), "#tools"];
+}

@@ -2,14 +2,17 @@
   "name": "hellopdf",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "scripts": {
     "test": "playwright test",
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
-    "postinstall": "mkdir -p public/ocr && cp node_modules/tesseract.js/dist/worker.min.js node_modules/tesseract.js-core/*lstm.wasm.js node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz public/ocr/",
-    "postbuild": "node scripts/release.mjs"
+    "postinstall": "mkdir -p public/ocr && cp node_modules/tesseract.js/dist/worker.min.js node_modules/tesseract.js-core/*lstm.wasm.js node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz public/ocr/ && node scripts/snapshot.mjs",
+    "postbuild": "node scripts/release.mjs && node scripts/seo.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint functions server public/*.js scripts tests/*.mjs && prettier --check \"src/**/*.{ts,tsx}\" \"scripts/*.mjs\" \"server/*.js\" \"functions/**/*.js\" \"tests/*.{ts,mjs}\"",
+    "unit": "node tests/server.unit.mjs",
+    "cf-check": "node scripts/ci-check.mjs"
   },
   "repository": {
     "type": "git",
@@ -26,7 +29,6 @@
   "dependencies": {
     "@astrojs/react": "^7.1.13",
     "@fontsource-variable/inter": "^6.0.2",
-    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tesseract.js-data/eng": "^1.0.0",
     "astro": "^7.5.8",
@@ -36,13 +38,29 @@
     "papaparse": "^5.7.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
-    "prettier": "^3.10.3",
-    "prettier-plugin-astro": "^1.1.2",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
-    "tesseract.js": "^7.0.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
     "typescript": "^7.1.2"
-  }
+  },
+  "private": true
 }

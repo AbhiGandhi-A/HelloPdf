@@ -1,0 +1,50 @@
+name: Manual Pages release
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        type: choice
+        options: [staging, production]
+        required: true
+permissions:
+  contents: read
+concurrency: release-${{ inputs.stage }}
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.stage }}
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      PUBLIC_CONTACT: ${{ vars.PUBLIC_CONTACT }}
+      PUBLIC_CF_BEACON: ${{ vars.PUBLIC_CF_BEACON }}
+      PUBLIC_SPONSORS: ${{ vars.PUBLIC_SPONSORS }}
+      PUBLIC_METRICS: ${{ vars.PUBLIC_METRICS }}
+      PUBLIC_ACCOUNTS: ${{ vars.PUBLIC_ACCOUNTS }}
+      PUBLIC_GOOGLE_VERIFICATION: ${{ vars.PUBLIC_GOOGLE_VERIFICATION }}
+      PUBLIC_BING_VERIFICATION: ${{ vars.PUBLIC_BING_VERIFICATION }}
+      PUBLIC_DOCSY_ANDROID: ${{ vars.PUBLIC_DOCSY_ANDROID }}
+      PUBLIC_DOCSY_IOS: ${{ vars.PUBLIC_DOCSY_IOS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm audit && npm run typecheck && npm run lint
+      - run: test -n "$SITE_URL" && npm run build
+      - run: npm run cf-check
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run unit && npm test
+      - name: Deploy approved build to separate Pages project
+        env:
+          CF_PROJECT: ${{ vars.CF_PROJECT }}
+          D1_ID: ${{ vars.D1_ID }}
+          D1_NAME: ${{ vars.D1_NAME }}
+          CONFIRM_STAGE: ${{ inputs.stage }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/cloud.mjs "$CONFIRM_STAGE" deploy

@@ -1,3 +1,4 @@
+import { verifyDownload } from "./verify";
 import { test, expect } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 import fs from "node:fs";
@@ -73,6 +74,7 @@ for (const id of [
     const wait = p.waitForEvent("download");
     await p.locator("[download]").click();
     const bytes = fs.readFileSync(await (await wait).path());
+    await verifyDownload((await wait).suggestedFilename(), bytes);
     expect(bytes.length).toBeGreaterThan(20 - (id === "pdf-to-text" ? 15 : 0));
     if (["merge-pdf", "rotate-pdf", "edit-pdf"].includes(id)) {
       const d = await PDFDocument.load(bytes);
@@ -86,13 +88,11 @@ for (const id of [
 test("invalid file", async ({ page: p }) => {
   await p.goto("/split-pdf/");
   await p.waitForSelector("astro-island:not([ssr]) .drop");
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "bad.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("bad"),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "bad.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("bad"),
+  });
   await p.locator("fieldset button.primary").click();
   await expect(p.getByRole("alert")).toContainText("valid PDF");
 });

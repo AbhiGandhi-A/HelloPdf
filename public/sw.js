@@ -1,4 +1,4 @@
-const cacheName = "hellopdf-public-v2";
+const cacheName = "hellopdf-public-v3";
 const allowed = new Set([
   "/",
   "/logo.svg",
@@ -13,7 +13,14 @@ const allowed = new Set([
   "/image-compressor/",
 ]);
 self.addEventListener("activate", (event) =>
-  event.waitUntil(self.clients.claim()),
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys())
+        if (key.startsWith("hellopdf-public-") && key !== cacheName)
+          await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  ),
 );
 self.addEventListener("fetch", (event) => {
   const req = event.request,
@@ -23,7 +30,11 @@ self.addEventListener("fetch", (event) => {
     url.origin !== location.origin ||
     url.search ||
     !(
-      allowed.has(url.pathname) ||
+      allowed.has(
+        url.pathname.endsWith("/") || url.pathname.includes(".")
+          ? url.pathname
+          : url.pathname + "/",
+      ) ||
       url.pathname.startsWith("/_astro/") ||
       url.pathname.startsWith("/ocr/")
     )
@@ -37,9 +48,13 @@ self.addEventListener("fetch", (event) => {
         if (
           res.ok &&
           !res.redirected &&
+          !req.headers.has("authorization") &&
+          !res.headers.has("vary")?.toLowerCase().includes("cookie") &&
           !/private|no-store/.test(res.headers.get("cache-control") || "")
-        )
-          await cache.put(req, res.clone()).catch(() => {});
+        ) {
+          const stored = res.clone();
+          event.waitUntil(cache.put(req, stored).catch(() => {}));
+        }
         return res;
       } catch {
         return (await cache.match(req)) || Response.error();

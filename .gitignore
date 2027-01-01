@@ -1,7 +1,19 @@
-# Dependencies and generated Astro output
+# Dependencies and package-manager artifacts
 node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+*.tgz
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Generated Astro, build and cache output
 dist/
 .astro/
+.vite/
+.cache/
 *.tsbuildinfo
 
 # Local environments and deployment settings
@@ -26,3 +38,12 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+wrangler.release.toml
+.release-*/
+src/published.json

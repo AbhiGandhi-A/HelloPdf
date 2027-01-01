@@ -667,3 +667,110 @@ footer div {
   padding: 12px;
   margin-bottom: 16px;
 }
+#prefs {
+  max-width: min(92%, 520px);
+  text-align: left;
+}
+#prefs label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#prefs input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #c62838;
+}
+.choices {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.choices button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sponsor {
+  display: grid;
+  place-content: center;
+  margin: 20px auto;
+  text-align: center;
+  background: var(--light);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.sponsor small {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+.sponsor a {
+  color: var(--fg);
+  font-weight: 600;
+}
+.docsy {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.docsy h2 {
+  margin: 0;
+}
+.docsy a {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--red);
+}
+.panel > a.primary {
+  margin: 20px auto;
+  width: fit-content;
+}
+:root {
+  --link: #c92534;
+}
+.dark {
+  --link: #ff9297;
+}
+.primary,
+.filters button[aria-pressed="true"],
+.primary:hover {
+  background: #d8313d;
+}
+.copy a,
+.docsy a,
+.panel > a:not(.primary),
+.panel p a,
+.expiry strong,
+.box [role="alert"] {
+  color: var(--link);
+}
+.panel > a:not(.primary),
+.panel p a,
+.copy a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.search input::placeholder {
+  color: var(--muted);
+}
+.star {
+  color: #758197;
+}
+.dark .star {
+  color: #a2afc8;
+}
+:focus-visible {
+  outline: 3px solid #467aeb;
+  outline-offset: 3px;
+}
+.brand img {
+  height: auto;
+}

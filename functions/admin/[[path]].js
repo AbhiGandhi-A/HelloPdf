@@ -1,30 +1,21 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { report } from "../../server/adsense.js";
 import Papa from "papaparse";
-const columns =
-  "day,provider,currency,status,country,device,tool,revenue,impressions,pageviews,requests,filled";
-const views = {
-  analytics: "SELECT * FROM tool_usage_daily ORDER BY day DESC LIMIT 100",
-  advertisements: "SELECT * FROM ad_units",
-  "ad-networks": "SELECT * FROM ad_providers ORDER BY candidate DESC,name",
-  "ad-placements": "SELECT * FROM ad_placements",
-  payments: "SELECT * FROM ad_payments ORDER BY day DESC LIMIT 100",
-  tools: "SELECT * FROM tools",
-  users: "SELECT id FROM users LIMIT 100",
-  blog: "SELECT slug,title,published FROM blog_posts",
-  seo: "SELECT * FROM seo_metadata",
-  languages: "SELECT 'English' AS published",
-  subscriptions: "SELECT * FROM subscriptions LIMIT 100",
-  "contact-messages":
-    "SELECT * FROM contact_messages ORDER BY created DESC LIMIT 100",
-  settings: "SELECT key FROM website_settings",
-  security: "SELECT * FROM audit_logs ORDER BY id DESC LIMIT 100",
-  "system-health": "SELECT 1 AS database_connected",
-};
-const escape = (s) =>
-  String(s ?? "No data available")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+import {
+  escape,
+  html,
+  response,
+  identity,
+  sameSite,
+} from "../../server/security.js";
+import {
+  allowed,
+  summary,
+  filters,
+  records,
+  shell,
+  quota,
+} from "../../server/dashboard.js";
+import { columns, editor, mutations } from "../../server/manage.js";
 function revenueCharts(rows) {
   if (
     !rows.length ||
@@ -61,7 +52,7 @@ function table(rows) {
   if (!rows.length) return "<p>No data available</p>";
   return (
     revenueCharts(rows) +
-    "<div><table><tr>" +
+    '<div class="scroll"><table><tr>' +
     Object.keys(rows[0])
       .map((k) => "<th>" + escape(k) + "</th>")
       .join("") +
@@ -95,177 +86,296 @@ export function parseCSV(text) {
       !/^\d{4}-\d\d-\d\d$/.test(day) ||
       new Date(day).toISOString().slice(0, 10) !== day ||
       !provider ||
-      !["USD", "INR"].includes(currency) ||
+      !["USD", "INR", "EUR", "GBP"].includes(currency) ||
       !["estimated", "finalized"].includes(status) ||
       !rest.slice(0, 3).every((x) => /^[a-zA-Z0-9 _-]{0,80}$/.test(x)) ||
-      !/^\d{1,10}(\.\d{1,8})?$/.test(row[7]) ||
+      !/^\d{1,10}(\.\d{1,2})?$/.test(row[7]) ||
       !row.slice(8).every((x) => /^\d{0,12}$/.test(x))
     )
       throw Error();
+    const [whole, fraction = ""] = row[7].split(".");
+    row[7] = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
     for (let i = 8; i < 12; i++) if (row[i] === "") row[i] = null;
   }
   return data;
 }
-let keys;
+
 export async function onRequest({ request, env }) {
-  const url = new URL(request.url),
-    page = url.pathname.split("/")[2] || "revenue",
-    db = env.DB;
-  const respond = (body, status = 200, type = "text/plain") =>
-    new Response(body, {
-      status,
-      headers: {
-        "Content-Type": type + "; charset=utf-8",
-        "Cache-Control": "no-store",
-        "X-Robots-Tag": "noindex",
-        "Content-Security-Policy":
-          "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-      },
-    });
-  const deny = () => respond("Access denied", 403);
-  if (
-    !env.ACCESS_AUD ||
-    !env.ACCESS_ISSUER ||
-    env.MFA_ENFORCED !== "true" ||
-    !db
-  )
-    return deny();
-  let email;
-  try {
-    keys ??= createRemoteJWKSet(
-      new URL("/cdn-cgi/access/certs", env.ACCESS_ISSUER),
-    );
-    const { payload } = await jwtVerify(
-      request.headers.get("cf-access-jwt-assertion") || "",
-      keys,
-      {
-        issuer: env.ACCESS_ISSUER,
-        audience: env.ACCESS_AUD,
-        algorithms: ["RS256"],
-        requiredClaims: ["exp", "email"],
-      },
-    );
-    email = payload.email.toLowerCase();
-  } catch {
-    return deny();
-  }
+  const db = env.DB,
+    url = new URL(request.url);
+  const aliases = {
+    revenue: "ad-revenue",
+    payments: "ad-payments",
+    "contact-messages": "contact",
+  };
+  const key = url.pathname.split("/")[2] || "dashboard";
+  const page = Object.hasOwn(aliases, key) ? aliases[key] : key;
+  const deny = () => response("Access denied", 403);
+  if (env.MFA_ENFORCED !== "true" || !db) return deny();
+  const actor = await identity(request, env.ACCESS_ISSUER, env.ACCESS_AUD);
+  if (!actor) return deny();
+  const { email } = actor;
   const user = await db
-    .prepare("SELECT role FROM admin_users WHERE email=?")
+    .prepare("SELECT role FROM admin_users WHERE email=? AND active=1")
     .bind(email)
     .first();
-  if (
-    !user ||
-    (user.role !== "admin" &&
-      !["revenue", "analytics", "ad-networks"].includes(page))
-  )
-    return deny();
   const log = (action) =>
     db
       .prepare("INSERT INTO audit_logs(actor,action) VALUES(?,?)")
       .bind(email, action);
+  if (!user || !allowed(user.role, page, request.method !== "GET")) {
+    if (user) await log("Denied route").run();
+    return deny();
+  }
+  const role = user.role,
+    canWrite = allowed(role, page, true);
   if (request.method === "POST") {
-    if (
-      page !== "revenue" ||
-      user.role !== "admin" ||
-      request.headers.get("origin") !== url.origin ||
-      Number(request.headers.get("content-length") || Infinity) > 64000
-    )
-      return deny();
+    if (!sameSite(request)) return deny();
     try {
-      const text = (await request.formData()).get("csv");
-      const rows = parseCSV(await text.text());
-      await db.batch([
-        ...rows.map((r) =>
+      const data = await request.formData();
+      let updates;
+      if (page === "ad-revenue") {
+        const sync = data.get("sync") === "adsense";
+        const rows = sync
+          ? [await report(env, data.get("day"), data.get("currency"))]
+          : parseCSV(await data.get("csv").text());
+        if (
+          env.ADSENSE_ACCOUNT &&
+          rows.some(
+            (row) => row[1] === "Google AdSense" && row[3] === "estimated",
+          )
+        ) {
+          if (!sync) throw Error();
+          const existing = await db
+            .prepare(
+              "SELECT count(*) n FROM ad_revenue_reports WHERE provider='Google AdSense' AND day=? AND status='estimated' AND (country!='' OR device!='' OR tool!='' OR currency!=?)",
+            )
+            .bind(rows[0][0], rows[0][2])
+            .first();
+          if (existing.n) throw Error();
+        }
+
+        if (
+          new Set(rows.map((r) => JSON.stringify(r.slice(0, 7)))).size !==
+          rows.length
+        )
+          throw Error();
+        updates = rows.map((row) =>
           db
             .prepare(
-              "INSERT OR REPLACE INTO ad_revenue_reports (" +
-                columns +
-                ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+              "INSERT OR REPLACE INTO ad_revenue_reports VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             )
-            .bind(...r),
-        ),
-        log("Imported " + rows.length + " revenue records"),
-      ]);
-      return Response.redirect(url.origin + "/admin/revenue", 303);
+            .bind(...row),
+        );
+        if (sync)
+          updates.push(
+            db.prepare(
+              "INSERT OR REPLACE INTO website_settings(key,value) VALUES('adsense_last_sync',CURRENT_TIMESTAMP)",
+            ),
+          );
+      } else updates = await mutations(db, page, data, email);
+      await db.batch([...updates, log("Updated " + page)]);
+      return Response.redirect(url.origin + "/admin/" + page, 303);
     } catch {
-      return respond("Check CSV fields, provider names and 50 row limit.", 400);
+      return response(
+        "Check the submitted fields, permissions, duplicate records and file size. No changes saved.",
+        400,
+      );
     }
   }
   if (request.method !== "GET") return deny();
-  await log("Read " + page).run();
-  const query = async (sql) => (await db.prepare(sql).all()).results;
-  let content = "";
-  if (page === "revenue") {
-    if (url.searchParams.has("export"))
-      return respond(
-        Papa.unparse(
-          await query("SELECT * FROM ad_revenue_reports ORDER BY day DESC"),
-          { escapeFormulae: true },
-        ),
+  try {
+    const params = url.searchParams;
+    await log((params.has("export") ? "Export " : "Read ") + page).run();
+    if (page === "settings" && params.has("publication")) {
+      const [tools, seo, guides, translations, docsy] = await db.batch(
+        [
+          "SELECT id,category,description,enabled FROM tools",
+          "SELECT path,title,description,canonical,indexed FROM seo_metadata",
+          "SELECT slug,title,body FROM blog_posts WHERE published=1",
+          "SELECT locale,key,value FROM translations WHERE reviewed=1",
+          "SELECT * FROM docsy",
+        ].map((sql) => db.prepare(sql)),
+      );
+      const res = response(
+        JSON.stringify({
+          tools: tools.results,
+          seo: seo.results,
+          guides: guides.results,
+          translations: translations.results,
+          docsy: docsy.results[0],
+        }),
+        200,
+        "application/json",
+      );
+      res.headers.set(
+        "Content-Disposition",
+        'attachment; filename="published.json"',
+      );
+      return res;
+    }
+    const { rows, pages } = await records(db, page, params);
+    if (params.has("export"))
+      return response(
+        Papa.unparse(rows, { escapeFormulae: true }),
         200,
         "text/csv",
       );
-    content = '<a href="?export">Export CSV</a>';
-    if (user.role === "admin")
-      content +=
-        '<form method="post" enctype="multipart/form-data"><p>Import up to 50 rows. Use this column order</p><code>' +
-        columns +
-        '</code><p><input type="file" name="csv" required><button>Import CSV</button></p></form>';
-    for (const [name, filter] of Object.entries({
-      Total: "1",
-      Today: "day=date('now')",
-      Yesterday: "day=date('now','-1 day')",
-      Month: "substr(day,1,7)=strftime('%Y-%m','now')",
-      Year: "substr(day,1,4)=strftime('%Y','now')",
-      provider: "1",
-      country: "1",
-      device: "1",
-      tool: "1",
-      monthly: "1",
-    })) {
-      const dim =
-        name === "monthly"
-          ? "substr(day,1,7) as month,"
-          : ["provider", "country", "device", "tool"].includes(name)
-            ? name + ","
-            : "";
-      content +=
-        "<h2>" +
-        name +
-        "</h2>" +
-        table(
-          await query(
+    let body = filters(page, params);
+    if (page === "settings")
+      body +=
+        '<a href="?publication=1">Download publication snapshot</a><h2>Docsy</h2><p>Changes appear after the reviewed snapshot is built.</p>';
+    if (page === "dashboard") {
+      body += await summary(db);
+      if (allowed(role, "ad-revenue")) {
+        body +=
+          "<h2>Finalized advertising</h2>" +
+          table(
+            (
+              await db
+                .prepare(
+                  "SELECT currency,sum(revenue_minor)/100.0 amount FROM ad_revenue_reports WHERE status='finalized' GROUP BY currency",
+                )
+                .all()
+            ).results,
+          );
+      }
+      if (allowed(role, "transactions")) {
+        body +=
+          "<h2>Captured subscriptions</h2>" +
+          table(
+            (
+              await db
+                .prepare(
+                  "SELECT currency,sum(amount_minor)/100.0 amount FROM payment_transactions WHERE status='captured' GROUP BY currency",
+                )
+                .all()
+            ).results,
+          );
+        body +=
+          "<h2>Gross business revenue</h2>" +
+          table(
+            (
+              await db
+                .prepare(
+                  "SELECT currency,sum(value)/100.0 gross FROM (SELECT currency,revenue_minor value FROM ad_revenue_reports WHERE status='finalized' UNION ALL SELECT currency,amount_minor FROM payment_transactions WHERE status='captured') GROUP BY currency",
+                )
+                .all()
+            ).results,
+          );
+      }
+      body += "<h2>Most used tools</h2>";
+    }
+    if (page === "system-health")
+      for (const row of rows) row.warning = quota(row.used, row.quota);
+    if (page === "advertisements")
+      body +=
+        "<p>Global sponsor switch · " +
+        escape(
+          (
+            await db
+              .prepare(
+                "SELECT value FROM website_settings WHERE key='advertising'",
+              )
+              .first()
+          )?.value,
+        ) +
+        "</p>";
+    if (page === "realtime")
+      body +=
+        "<p>Events in the last five minutes. Reload for current data.</p>";
+    if (page === "languages")
+      body +=
+        "<p>English is the only released language. Reviewed translations require a build and release.</p>";
+    if (page === "analytics")
+      for (const dimension of ["countries", "devices"])
+        body +=
+          "<h2>" +
+          dimension +
+          "</h2>" +
+          table(
+            (
+              await db
+                .prepare(
+                  "SELECT * FROM analytics_" +
+                    dimension +
+                    " ORDER BY day DESC LIMIT 25",
+                )
+                .all()
+            ).results,
+          );
+    body += editor(page, rows, canWrite);
+    if (page === "ad-revenue") {
+      const synced = await db
+        .prepare(
+          "SELECT value FROM website_settings WHERE key='adsense_last_sync'",
+        )
+        .first();
+      body += "<p>Last AdSense import · " + escape(synced?.value) + "</p>";
+      if (env.ADSENSE_ACCOUNT && env.ADSENSE_ACCESS_TOKEN && canWrite)
+        body +=
+          '<section>AdSense account totals · estimated · account time zone<form method="post"><label>Report day<input type="date" name="day" required></label><label>Currency<select name="currency"><option>USD</option><option>INR</option><option>GBP</option><option>EUR</option></select></label><button type="submit" name="sync" value="adsense">Import one day</button></form></section>';
+      const periods = {
+        Lifetime: "1",
+        Today: "day=date('now')",
+        Yesterday: "day=date('now','-1 day')",
+        "Last 7 days": "day>=date('now','-6 days')",
+        "Last 30 days": "day>=date('now','-29 days')",
+        Month: "substr(day,1,7)=strftime('%Y-%m','now')",
+        "Previous month":
+          "substr(day,1,7)=strftime('%Y-%m','now','start of month','-1 month')",
+        Year: "substr(day,1,4)=strftime('%Y','now')",
+        provider: "1",
+        country: "1",
+        device: "1",
+        tool: "1",
+        monthly: "1",
+      };
+      const stmts = Object.entries(periods).map(([name, condition]) => {
+        const dim =
+          name === "monthly"
+            ? "substr(day,1,7) as month,"
+            : ["provider", "country", "device", "tool"].includes(name)
+              ? name + ","
+              : "";
+        const dates = ["from", "to"].map((k, i) =>
+          /^\d{4}-\d{2}-\d{2}$/.test(params.get(k))
+            ? params.get(k)
+            : i
+              ? "9999-12-31"
+              : "0001-01-01",
+        );
+        return db
+          .prepare(
             "SELECT " +
               dim +
-              "currency,status,round(sum(revenue),6) revenue,case when count(impressions)=count(*) then sum(impressions) end impressions, case when count(pageviews)=count(*) then round(1000*sum(revenue)/sum(pageviews),3) end RPM, case when count(impressions)=count(*) then round(1000*sum(revenue)/sum(impressions),3) end eCPM, case when count(requests)=count(*) and count(filled)=count(*) then round(100.0*sum(filled)/sum(requests),2) end fill_percent FROM ad_revenue_reports WHERE " +
-              filter +
+              "currency,status,sum(revenue_minor)/100.0 revenue,case when count(impressions)=count(*) then sum(impressions) end impressions,case when count(pageviews)=count(*) then round(10.0*sum(revenue_minor)/sum(pageviews),3) end RPM,case when count(impressions)=count(*) then round(10.0*sum(revenue_minor)/sum(impressions),3) end eCPM,case when count(requests)=count(*) and count(filled)=count(*) then round(100.0*sum(filled)/sum(requests),2) end fill_percent FROM ad_revenue_reports WHERE day BETWEEN ? AND ? AND " +
+              condition +
               " GROUP BY " +
               (dim ? "1,2,3" : "1,2"),
-          ),
-        );
-    }
-  } else if (Object.hasOwn(views, page))
-    content = table(await query(views[page]));
-  else return respond("Not found", 404);
-  return respond(
-    '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HelloPDF Admin</title><style>body{font:16px system-ui;color:#0f172a;max-width:1100px;margin:5% auto;padding:16px}section{padding:16px;border:1px solid #e0e5eb;border-radius:12px;margin:18px 0}.bar{display:grid;grid-template-columns:minmax(95px,1fr) 3fr 1fr;align-items:center;gap:16px;margin:8px 0}meter{width:100%;height:24px}table{width:100%}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:#bc2630}div,form{overflow:auto}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}th,form{background:#f8fafc}form{padding:14px}h2,a{text-transform:capitalize}</style><strong>HelloPDF / Admin</strong><h1>' +
-      escape(page) +
-      "</h1><nav>" +
-      ["revenue", ...Object.keys(views)]
-        .filter(
-          (k) =>
-            user.role === "admin" ||
-            ["analytics", "ad-networks", "revenue"].includes(k),
-        )
+          )
+          .bind(...dates);
+      });
+      const totals = await db.batch(stmts);
+      body += Object.keys(periods)
         .map(
-          (k) =>
-            '<a href="/admin/' + k + '">' + k.replaceAll("-", " ") + "</a>",
+          (k, i) =>
+            "<details " +
+            (i === 0 ? "open" : "") +
+            "><summary>" +
+            k +
+            "</summary>" +
+            table(totals[i].results) +
+            "</details>",
         )
-        .join("") +
-      "</nav><hr>" +
-      content +
-      "</html>",
-    200,
-    "text/html",
-  );
+        .join("");
+    }
+    body += table(rows) + pages;
+    return html(page, shell(role, page, body));
+  } catch {
+    return response(
+      "Report unavailable. Check database connectivity and applied migrations.",
+      503,
+    );
+  }
 }

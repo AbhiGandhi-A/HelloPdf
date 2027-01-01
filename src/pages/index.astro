@@ -1,4 +1,6 @@
 ---
+import Docsy from "../Docsy.astro";
+import { FooterAd } from "../Ads";
 import Layout from "../Layout.astro";
 import { Home } from "../App";
 import { guides } from "../info";
@@ -20,6 +22,7 @@ import { guides } from "../info";
       Choose a tool, select your files and adjust the settings. Check your
       result before saving it to your device.
     </p>
+    <Docsy />
     <h2>Latest guides</h2>
     {Object.entries(guides).map(([id, [title]]) => (
       <p>
@@ -37,4 +40,7 @@ import { guides } from "../info";
       before submitting.
     </details>
   </section>
+  {import.meta.env.PUBLIC_SPONSORS === "true" && (
+    <FooterAd slot="home-footer" client:idle />
+  )}
 </Layout>

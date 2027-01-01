@@ -1,10 +1,14 @@
 name = "hellopdf"
-pages_build_output_dir = "dist"
+pages_build_output_dir = "./dist"
 compatibility_date = "2026-08-01"
 
-# Uncomment after provisioning D1 and replace the ID.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "hellopdf"
-# database_id = ""
-# migrations_dir = "migrations"
+# Local D1 only. The deployment script creates a temporary config with the
+# selected environment's remote binding. Do not deploy this local file.
+[[d1_databases]]
+binding = "DB"
+database_name = "hellopdf-local"
+database_id = "local"
+migrations_dir = "migrations"
+
+[vars]
+STAGE = "development"

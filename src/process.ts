@@ -194,7 +194,7 @@ export async function run(
     PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
   let out = await create();
   const save = async (doc = out) =>
-    new Blob([await doc.save()], { type: "application/pdf" });
+    new Blob([new Uint8Array(await doc.save())], { type: "application/pdf" });
   async function copy(doc: any, idx: number[]) {
     for (const page of await out.copyPages(doc, idx)) out.addPage(page);
   }

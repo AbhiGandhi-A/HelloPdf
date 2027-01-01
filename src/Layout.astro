@@ -1,16 +1,48 @@
 ---
 import "./style.css";
 import { Header } from "./App";
-import { info } from "./info";
-const { title, desc, tool } = Astro.props;
-const url = new URL(Astro.url.pathname, Astro.site);
+import { reviewed, languages } from "./locales";
+import { info, guides } from "./info";
+import { metadata } from "./publication";
+const slug = Astro.url.pathname.split("/")[1];
+const translations = Object.hasOwn(guides, slug) ? reviewed(slug) : [];
+const meta = metadata(Astro.url.pathname);
+const { tool } = Astro.props;
+const title = meta?.title || Astro.props.title,
+  desc = meta?.description || Astro.props.desc;
+const url = new URL(meta?.canonical || Astro.url.pathname, Astro.site);
+const json = (value: unknown) =>
+  JSON.stringify(value).replaceAll("<", "\\u003c");
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    {Object.hasOwn(guides, slug) ? (
+      <meta name="public-guide" content="true" />
+    ) : (
+      <meta
+        http-equiv="Content-Security-Policy"
+        content="script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'self' blob:; worker-src 'self' blob:"
+      />
+    )}
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    {import.meta.env.PUBLIC_GOOGLE_VERIFICATION && (
+      <meta
+        name="google-site-verification"
+        content={import.meta.env.PUBLIC_GOOGLE_VERIFICATION}
+      />
+    )}
+    {import.meta.env.PUBLIC_BING_VERIFICATION && (
+      <meta
+        name="msvalidate.01"
+        content={import.meta.env.PUBLIC_BING_VERIFICATION}
+      />
+    )}
+    {(meta?.indexed === 0 || Astro.url.pathname.startsWith("/404")) && (
+      <meta name="robots" content="noindex" />
+    )}
     <title>{title} | HelloPDF</title>
     <meta name="description" content={desc} />
     <link rel="canonical" href={url} />
@@ -21,11 +53,18 @@ const url = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
     <link rel="alternate" hreflang="en" href={url} />
+    {translations.map((locale) => (
+      <link
+        rel="alternate"
+        hreflang={locale}
+        href={new URL("/" + locale + "/" + slug + "/", Astro.site)}
+      />
+    ))}
     <link rel="icon" href="/logo.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script
       type="application/ld+json"
-      set:html={JSON.stringify({
+      set:html={json({
         "@context": "https://schema.org",
         "@type": "Organization",
         name: "HelloPDF",
@@ -36,7 +75,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     {tool && (
       <script
         type="application/ld+json"
-        set:html={JSON.stringify({
+        set:html={json({
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
@@ -57,7 +96,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     </script>
     <script
       type="application/ld+json"
-      set:html={JSON.stringify({
+      set:html={json({
         "@context": "https://schema.org",
         "@type": tool ? "SoftwareApplication" : "WebSite",
         name: tool ? title : "HelloPDF",
@@ -72,7 +111,13 @@ const url = new URL(Astro.url.pathname, Astro.site);
     />
   </head>
   <body>
-    <Header client:load />
+    <Header
+      translations={translations.map((locale) => ({
+        label: languages[locale as keyof typeof languages],
+        url: "/" + locale + "/" + slug + "/",
+      }))}
+      client:load
+    />
     <div hidden id="connection" role="status">
       Offline · Previously used tools may still work.
     </div>
@@ -81,7 +126,7 @@ const url = new URL(Astro.url.pathname, Astro.site);
     </main>
     <footer>
       <a class="brand" href="/">
-        <img src="/logo.svg" alt="" />
+        <img src="/logo.svg" width="32" height="37" alt="" />
         Hello<b>PDF</b>
       </a>
       <p>Say hello to simpler PDFs.</p>
@@ -95,23 +140,44 @@ const url = new URL(Astro.url.pathname, Astro.site);
       © {new Date().getFullYear()} HelloPDF · English
     </footer>
     <dialog class="box" style="margin:auto;color:var(--fg)" id="prefs">
-      <h2>Local preferences</h2>
+      <h2>Privacy preferences</h2>
       <p>
-        No optional cookies or advertising scripts are active. Clear your
-        favorites, history, usage counts and theme on this browser.
+        Choose optional features. You can change or withdraw consent here at any
+        time. Personalization is reserved for future support.
       </p>
+      <label>
+        <input type="checkbox" disabled checked /> Necessary settings
+      </label>
+      <label>
+        <input id="analytics" type="checkbox" /> Anonymous usage analytics
+      </label>
+      <label>
+        <input id="advertising" type="checkbox" /> Advertising
+      </label>
+      <label>
+        <input id="personalized" type="checkbox" /> Personalized advertising
+      </label>
+      <div class="choices">
+        <button data-choice="reject">Reject optional</button>
+        <button data-choice="save">Save preferences</button>
+        <button data-choice="all">Accept all</button>
+      </div>
       <button id="clear">Clear preferences</button>
       <form method="dialog">
         <button>Close</button>
       </form>
     </dialog>
     <script>
-      const prefs = document.querySelector<HTMLDialogElement>("#prefs")!;
-      document
-        .querySelector("#cookies")!
-        .addEventListener("click", () => prefs.showModal());
+      import { setupConsent } from "./consent";
+      setupConsent();
       document.querySelector("#clear")!.addEventListener("click", () => {
-        for (const key of ["favorites", "recent", "usage", "theme"])
+        for (const key of [
+          "favorites",
+          "recent",
+          "usage",
+          "theme",
+          "hellopdf-consent",
+        ])
           localStorage.removeItem(key);
         location.reload();
       });
