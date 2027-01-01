@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { tools } from "./tools";
 import type { Options } from "./process";
-import { ResponsiveAd } from "./Ads";
+import { DownloadAd } from "./Ads";
 const lifetime = 120_000;
 function Preview({
   file,
@@ -343,7 +343,7 @@ export default function Workspace({ id }: { id: string }) {
               <X size={20} />
             </button>
           </div>
-          <ResponsiveAd slot="download" />
+          <DownloadAd active={downloadGate} />
           <p>
             The ad opens separately. Your file stays ready here, and the
             download button below is always the real action.

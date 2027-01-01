@@ -746,6 +746,32 @@ footer div {
   margin: 18px auto;
   padding: 24px;
 }
+.download-provider-ad {
+  min-height: 290px;
+  margin: 18px auto;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--light);
+  text-align: center;
+}
+.download-provider-ad small {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.download-provider-ad > div {
+  display: grid;
+  place-items: center;
+  min-height: 250px;
+}
+.download-provider-ad > p {
+  color: var(--muted);
+  font-size: 13px;
+}
 .download-ad .sponsor a {
   display: block;
   padding: 28px 16px;

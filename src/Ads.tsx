@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { preferences } from "./consent";
 type Creative = {
   placement: string;
@@ -18,6 +18,58 @@ function load() {
       .then((r) => (r.status === 200 ? r.json() : []))
       .catch(() => []);
   return request!;
+}
+const downloadKey = "2907b7b4abdab55a5db9a3f63d287e2b";
+export function DownloadAd({ active }: { active: boolean }) {
+  const mount = useRef<HTMLDivElement>(null);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (!active || !mount.current) return;
+    const p = preferences();
+    if (
+      !p.advertising ||
+      !p.personalized ||
+      (navigator as Navigator & { globalPrivacyControl?: boolean })
+        .globalPrivacyControl
+    ) {
+      setMessage(
+        "Enable advertising and personalized advertising in Cookie preferences to show this ad.",
+      );
+      return;
+    }
+    setMessage("");
+    const slot = mount.current;
+    const timer = window.setTimeout(() => {
+      if (!slot.isConnected || !slot.closest("dialog")?.open) return;
+      slot.replaceChildren();
+      const script = document.createElement("script");
+      script.dataset.cfasync = "false";
+      script.referrerPolicy = "origin";
+      script.src = "https://bauval.org/22/" + downloadKey;
+      script.async = false;
+      Object.assign(window, {
+        atOptions: {
+          key: downloadKey,
+          format: "iframe",
+          width: 300,
+          height: 250,
+          params: {},
+        },
+      });
+      slot.append(script);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      if (slot.isConnected) slot.replaceChildren();
+    };
+  }, [active]);
+  return (
+    <div className="download-provider-ad">
+      <small>Advertisement</small>
+      <div ref={mount} />
+      {message && <p>{message}</p>}
+    </div>
+  );
 }
 export function ResponsiveAd({ slot }: { slot: string }) {
   const [ad, set] = useState<Creative>();
