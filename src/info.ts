@@ -29,7 +29,7 @@ export const info: Record<string, string[]> = {
   ],
   retention: [
     "File retention policy",
-    "HelloPDF does not maintain a server copy of selected files. Closing the page releases the local session. Saved downloads remain under your control.",
+    "Files are processed in your browser. HelloPDF keeps no server copy. When a result is ready, the tool releases the selected files and keeps the result available for two minutes. Choose Delete files to clear it sooner. If your browser suspends the tab, it checks the deadline when you return. Original files and saved downloads remain on your device. Before processing or while viewing a PDF, remove the file or close the tab to end the session.",
   ],
   advertising: [
     "Advertising disclosure",

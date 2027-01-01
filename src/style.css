@@ -616,3 +616,54 @@ footer div {
   padding: 10px;
   text-align: center;
 }
+.expiry {
+  background: var(--light);
+  border-radius: 12px;
+  max-width: 480px;
+  margin: 20px auto 0;
+  padding: 14px 18px;
+}
+.expiry p:first-child,
+.result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.expiry p:first-child {
+  font-weight: 550;
+  color: var(--fg);
+  margin-bottom: 5px;
+}
+.expiry strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--red);
+}
+.result-actions {
+  margin-top: 16px;
+  gap: 12px;
+}
+.result-actions button {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 15px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.delete-files {
+  color: #bd2531;
+}
+.dark .delete-files {
+  color: #ff949a;
+}
+.delete-files:hover {
+  background: #ef444412;
+}
+.panel .cleared {
+  background: var(--light);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 16px;
+}

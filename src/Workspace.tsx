@@ -1,7 +1,16 @@
 import { useState, useEffect, useRef } from "react";
-import { UploadCloud, X, ArrowUp, Download } from "lucide-react";
+import {
+  UploadCloud,
+  X,
+  ArrowUp,
+  Download,
+  Trash2,
+  Timer,
+  RotateCcw,
+} from "lucide-react";
 import { tools } from "./tools";
 import type { Options } from "./process";
+const lifetime = 120_000;
 function Preview({
   file,
   pdf,
@@ -59,7 +68,16 @@ export default function Workspace({ id }: { id: string }) {
     [error, E] = useState(""),
     [busy, B] = useState(false),
     [progress, P] = useState(0),
-    [res, R] = useState<any>(),
+    [res, R] = useState<{
+      url: string;
+      ext: string;
+      size: number;
+      image: boolean;
+      note: string;
+      expires: number;
+    }>(),
+    [remaining, setRemaining] = useState(lifetime / 1000),
+    [notice, setNotice] = useState(""),
     [mode, M] = useState(id === "sign-pdf" ? "Signature" : "Text"),
     [page, A] = useState(1);
   const ink = useRef<HTMLCanvasElement>(null),
@@ -75,12 +93,36 @@ export default function Workspace({ id }: { id: string }) {
       ].slice(0, 12),
     );
   }, []);
-  useEffect(
-    () => () => {
-      if (res) URL.revokeObjectURL(res.url);
-    },
-    [res],
-  );
+  function clearResult(message: string) {
+    R(undefined);
+    setNotice(message);
+    A(1);
+    E("");
+    P(0);
+    drawn.current = false;
+    M(id === "sign-pdf" ? "Signature" : "Text");
+  }
+  useEffect(() => {
+    if (!res) return;
+    function update() {
+      const seconds = Math.ceil((res!.expires - Date.now()) / 1000);
+      if (seconds <= 0)
+        clearResult(
+          "Time expired. Files were automatically deleted from this tab.",
+        );
+      else setRemaining(seconds);
+    }
+    update();
+    const timer = window.setInterval(update, 1000);
+    document.addEventListener("visibilitychange", update);
+    window.addEventListener("pageshow", update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("pageshow", update);
+      URL.revokeObjectURL(res.url);
+    };
+  }, [res]);
   const is = (...ids: string[]) => ids.includes(id),
     image = t.group === 5 && !is("base64-to-image"),
     inputImage =
@@ -113,6 +155,7 @@ export default function Workspace({ id }: { id: string }) {
     const next = multi ? [...files, ...incoming] : [incoming[0]];
     if (next.reduce((n, f) => n + f.size, 0) > 50e6 || next.length > 60)
       return E("Choose up to 60 files totaling 50 MB or less.");
+    setNotice("");
     F(next);
     A(1);
     E("");
@@ -188,7 +231,16 @@ export default function Workspace({ id }: { id: string }) {
           ink.current || undefined,
           mode === "Image" ? extra.current?.files?.[0] : undefined,
         );
-      R({ ...r, url: URL.createObjectURL(r.blob) });
+      F([]);
+      setRemaining(lifetime / 1000);
+      R({
+        ext: r.ext,
+        note: r.note,
+        size: r.blob.size,
+        image: r.blob.type.startsWith("image/"),
+        url: URL.createObjectURL(r.blob),
+        expires: Date.now() + lifetime,
+      });
       const counts = JSON.parse(localStorage.usage || "{}");
       counts[id] = (counts[id] || 0) + 1;
       localStorage.usage = JSON.stringify(counts);
@@ -205,11 +257,9 @@ export default function Workspace({ id }: { id: string }) {
     return (
       <div className="box">
         <h2>Result ready</h2>
-        <p>{(res.blob.size / 1000).toFixed(1)} KB</p>
+        <p>{(res.size / 1000).toFixed(1)} KB</p>
         {res.note && <pre>{res.note}</pre>}
-        {res.blob.type.startsWith("image/") && (
-          <img className="preview" src={res.url} alt="Output" />
-        )}
+        {res.image && <img className="preview" src={res.url} alt="Output" />}
         <a
           className="primary"
           href={res.url}
@@ -217,11 +267,44 @@ export default function Workspace({ id }: { id: string }) {
         >
           <Download size={18} /> Download {res.ext.toUpperCase()}
         </a>
-        <button onClick={() => location.reload()}>Start over</button>
+        <div className="expiry">
+          <p>
+            <Timer size={17} aria-hidden="true" />
+            Auto-delete in{" "}
+            <strong role="timer">
+              {Math.floor(remaining / 60)}:
+              {String(remaining % 60).padStart(2, "0")}
+            </strong>
+          </p>
+          <p>
+            Download before the timer ends. Deletion clears this tab only. Your
+            originals and saved downloads stay on your device.
+          </p>
+        </div>
+        <div className="result-actions">
+          <button onClick={() => clearResult("")}>
+            <RotateCcw size={16} /> Start over
+          </button>
+          <button
+            className="delete-files"
+            onClick={() =>
+              clearResult(
+                "Files deleted from this tab. Your originals and saved downloads are unchanged.",
+              )
+            }
+          >
+            <Trash2 size={16} /> Delete files
+          </button>
+        </div>
       </div>
     );
   return (
-    <form className="box" onSubmit={process}>
+    <form className="box" onSubmit={process} onChange={() => setNotice("")}>
+      {notice && (
+        <p role="status" className="cleared">
+          {notice}
+        </p>
+      )}
       <fieldset disabled={busy}>
         {!none && (
           <label
@@ -433,7 +516,13 @@ export default function Workspace({ id }: { id: string }) {
           </>
         )}
         {!busy && !is("pdf-viewer") && (
-          <button className="primary">{t.name}</button>
+          <>
+            <button className="primary">{t.name}</button>
+            <p>
+              Download your result within 2 minutes before it clears
+              automatically.
+            </p>
+          </>
         )}
       </fieldset>
       {busy && (
