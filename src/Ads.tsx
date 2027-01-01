@@ -31,19 +31,24 @@ export function DownloadAd({
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!active || !mount.current) return;
-    let adPointerDown = false;
-    const pointerDown = (event: Event) => {
-      if (event.target instanceof HTMLIFrameElement) adPointerDown = true;
+    let adFocused = false;
+    const focus = () => {
+      adFocused = true;
     };
     const blur = () => {
-      if (!adPointerDown) return;
-      const iframe = slot.querySelector("iframe");
-      if (iframe && document.activeElement === iframe) onAdClick();
-      adPointerDown = false;
+      if (!adFocused) return;
+      onAdClick();
+      adFocused = false;
     };
     const slot = mount.current;
-    slot.addEventListener("pointerdown", pointerDown, true);
     window.addEventListener("blur", blur);
+    const attach = () => {
+      for (const iframe of slot.querySelectorAll("iframe"))
+        iframe.addEventListener("focus", focus);
+    };
+    attach();
+    const observer = new MutationObserver(attach);
+    observer.observe(slot, { childList: true, subtree: true });
     const p = preferences();
     if (
       !p.advertising ||
@@ -79,8 +84,10 @@ export function DownloadAd({
     }, 0);
     return () => {
       clearTimeout(timer);
-      slot.removeEventListener("pointerdown", pointerDown, true);
       window.removeEventListener("blur", blur);
+      observer.disconnect();
+      for (const iframe of slot.querySelectorAll("iframe"))
+        iframe.removeEventListener("focus", focus);
       if (slot.isConnected) slot.replaceChildren();
     };
   }, [active, onAdClick]);
