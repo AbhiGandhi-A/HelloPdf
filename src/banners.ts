@@ -6,7 +6,9 @@ export function setupBanners() {
   const bottom = document.getElementById("bottom-banner");
   if (!native || !side || !bottom) return;
 
+  const empty = new Set<string>();
   function show(slot: HTMLElement, size: string | null) {
+    if (size && empty.has(size)) size = null;
     const old = slot.querySelector("iframe");
     if (old && old.dataset.size === size) return;
     old?.remove();
@@ -17,7 +19,7 @@ export function setupBanners() {
     frame.title =
       "Adsterra " + (size === "native" ? "Native Banner" : size + " Banner");
     frame.sandbox.add("allow-scripts", "allow-popups");
-    frame.referrerPolicy = "no-referrer";
+    frame.referrerPolicy = "origin";
     frame.loading = "lazy";
     if (size === "native") frame.height = "280";
     else [frame.width, frame.height] = size.split("x");
@@ -49,6 +51,17 @@ export function setupBanners() {
     );
   };
   window.addEventListener("message", (event) => {
+    if (event.data?.type === "hellopdf-ad-empty") {
+      for (const slot of [native, side, bottom]) {
+        const banner = slot.querySelector("iframe");
+        if (banner && event.source === banner.contentWindow) {
+          empty.add(banner.dataset.size!);
+          show(slot, null);
+          return;
+        }
+      }
+      return;
+    }
     const frame = native.querySelector("iframe");
     if (
       !frame ||

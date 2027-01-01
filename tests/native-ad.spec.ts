@@ -96,3 +96,21 @@ test("first visit offers a homepage ad choice and remembers rejection", async ({
     ),
   ).toBe(false);
 });
+
+test("empty and blocked ad responses release their space", async ({ page }) => {
+  await page.route("https://bauval.org/**", (r) =>
+    r.request().url().includes("/21/")
+      ? r.fulfill({ contentType: "text/javascript", body: "" })
+      : r.abort(),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Allow personalized ads" }).click();
+  await page.locator("#native-placement iframe").scrollIntoViewIfNeeded();
+  await page.locator("#bottom-banner iframe").scrollIntoViewIfNeeded();
+  await expect(page.locator("#native-placement")).toBeHidden({
+    timeout: 15000,
+  });
+  await expect(page.locator("#bottom-banner")).toBeHidden({ timeout: 15000 });
+  await page.evaluate(() => window.dispatchEvent(new Event("preferences")));
+  await expect(page.locator("#native-placement iframe")).toHaveCount(0);
+});

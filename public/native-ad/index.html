@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex,nofollow" />
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="origin" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Advertisement</title>
     <style>
@@ -17,6 +17,23 @@
     <div id="container-a8898932e956035d7109aa901898ee08"></div>
     <script>
       if (window.parent !== window && window.origin === "null") {
+        // A successful script response does not guarantee an ad was rendered.
+        const reportEmpty = () => {
+          const media = [
+            ...document.querySelectorAll("iframe,img,video,canvas,svg,a"),
+          ].some((el) => {
+            const box = el.getBoundingClientRect();
+            return (
+              box.width > 10 &&
+              box.height > 10 &&
+              (!(el instanceof HTMLImageElement) || el.naturalWidth > 0)
+            );
+          });
+          if (!media && !document.body.innerText.trim()) {
+            parent.postMessage({ type: "hellopdf-ad-empty" }, "*");
+          }
+        };
+        setTimeout(reportEmpty, 8000);
         const keys = {
           "728x90": "61b3fa872911145300b0ee3d8f11e9a1",
           "160x600": "a7bf88a9136a0b661afd4a7de4947094",
