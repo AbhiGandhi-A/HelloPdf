@@ -1,3 +1,12 @@
+// Keep the offline worker independent. Only an explicit Monetag registration can load the provider.
+if (self.location.search === "?monetag") {
+self.options = {
+    "domain": "5gvci.com",
+    "zoneId": 12622628
+}
+self.lary = ""
+importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw')
+} else {
 const cacheName = "hellopdf-public-v3";
 const allowed = new Set([
   "/",
@@ -76,3 +85,5 @@ self.addEventListener("fetch", (event) => {
     })(),
   );
 });
+
+}
